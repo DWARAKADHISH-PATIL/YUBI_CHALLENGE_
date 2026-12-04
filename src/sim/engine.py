@@ -210,7 +210,13 @@ class SimulationEngine:
             taker_fee_bps=float(fee_cfg["taker_fee_bps"]),
             allow_self_trade=bool(risk_cfg["allow_self_trade"]),
         )
-        noise_trader = NoiseTrader(regime_cfg, tick_size, np.random.default_rng(ss_noise))
+        noise_trader = NoiseTrader(
+            regime_cfg,
+            tick_size,
+            np.random.default_rng(ss_noise),
+            mid_blend_weight=float(mkt_cfg["noise_mid_blend_weight"]),
+            anchor_band_ticks=int(mkt_cfg["noise_mid_anchor_band_ticks"]),
+        )
         informed_trader = InformedTrader(regime_cfg, tick_size, np.random.default_rng(ss_inf))
 
         state = _EpisodeState(

@@ -790,7 +790,10 @@ def run_benchmark(
         else:
             train_seeds = all_train_seeds
             test_seeds = all_test_seeds
-            threshold_grid = list(_DEFAULT_THRESHOLD_GRID)
+            threshold_grid = [
+                float(t)
+                for t in splits.get("calibration_threshold_grid", _DEFAULT_THRESHOLD_GRID)
+            ]
             sens_seeds = test_seeds
             sens_regimes = list(cal_regimes)
             tourney_seeds = [int(s) for s in base_config["tournament"]["seeds"]]
