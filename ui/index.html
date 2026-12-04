@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PS3 Adversarial Market-Making Desk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="./vendor/uplot/uPlot.min.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-title">
+      <span class="brand-code">PS3</span>
+      <span class="brand-name">Adversarial Market-Making Desk</span>
+    </div>
+    <div class="topbar-meta" aria-label="Active benchmark telemetry">
+      <div class="meta-item">
+        <span class="meta-label">Config</span>
+        <code id="meta-config-hash" class="mono">--</code>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Held-Out Seeds</span>
+        <span id="meta-seed-count" class="mono num">--</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Calibrated &theta;*</span>
+        <span id="meta-threshold" class="mono num">--</span>
+      </div>
+      <div class="meta-item">
+        <label for="global-regime-select" class="meta-label">Regime</label>
+        <select id="global-regime-select" class="ctrl-select mono">
+          <option value="calm">calm</option>
+          <option value="volatile">volatile</option>
+          <option value="toxic_heavy" selected>toxic_heavy</option>
+          <option value="no_informed">no_informed</option>
+        </select>
+      </div>
+      <button id="theme-toggle" type="button" class="ctrl-btn" aria-pressed="false">
+        Theme: Light
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="rail" aria-label="Desk Views">
+      <ul class="nav-list" role="list">
+        <li><button type="button" class="nav-btn active" data-view="overview" aria-current="page">Overview</button></li>
+        <li><button type="button" class="nav-btn" data-view="inspector">Run Inspector</button></li>
+        <li><button type="button" class="nav-btn" data-view="replay">Order Book Replay</button></li>
+        <li><button type="button" class="nav-btn" data-view="markouts">Markout Analysis</button></li>
+        <li><button type="button" class="nav-btn" data-view="calibration">Toxicity Calibration</button></li>
+        <li><button type="button" class="nav-btn" data-view="sensitivity">Sensitivity</button></li>
+        <li><button type="button" class="nav-btn" data-view="tournament">Tournament</button></li>
+        <li><button type="button" class="nav-btn" data-view="about">About &amp; Assumptions</button></li>
+      </ul>
+    </nav>
+
+    <main id="main-content" class="main" tabindex="-1">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Loading pre-generated benchmark artifacts...
+      </div>
+
+      <!-- 1. OVERVIEW -->
+      <section id="view-overview" class="view-panel active" aria-labelledby="h-overview">
+        <div class="panel-head">
+          <h1 id="h-overview">Strategy Performance &amp; Held-Out Evaluation</h1>
+          <p id="overview-split-note" class="panel-sub mono">Held-out test split only</p>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2>Held-Out Regime Comparison (95% Bootstrap CI)</h2>
+            <span class="mono muted" id="overview-regime-badge">toxic_heavy</span>
+          </div>
+          <div class="table-wrap">
+            <table id="overview-table">
+              <thead>
+                <tr>
+                  <th scope="col"><button type="button" class="sort-btn" data-sort="strategy">Strategy</button></th>
+                  <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="pnl">Mean PnL (USD) [95% CI]</button></th>
+                  <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="sharpe">Sharpe [95% CI]</button></th>
+                  <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="drawdown">Max DD (USD) [95% CI]</button></th>
+                  <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="fill_rate">Fill Rate [95% CI]</button></th>
+                  <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="adv_sel">Adv. Sel (USD)</button></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2>Control: Zero Informed Traders (no_informed)</h2>
+            <span class="mono muted">Non-toxic spread-capture control</span>
+          </div>
+          <div class="table-wrap">
+            <table id="control-table">
+              <thead>
+                <tr>
+                  <th scope="col">Control Group / Strategy</th>
+                  <th scope="col" class="num">Mean PnL (USD) [95% CI]</th>
+                  <th scope="col" class="num">Sharpe [95% CI]</th>
+                  <th scope="col" class="num">Max DD (USD)</th>
+                  <th scope="col" class="num">Fill Rate</th>
+                  <th scope="col" class="num">Adv. Sel (USD)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2>Train vs. Held-Out Generalization Check</h2>
+            <span class="mono muted" id="gen-regime-badge">toxic_heavy</span>
+          </div>
+          <div class="table-wrap">
+            <table id="generalization-table">
+              <thead>
+                <tr>
+                  <th scope="col">Strategy</th>
+                  <th scope="col" class="num">Train Mean PnL</th>
+                  <th scope="col" class="num">Held-Out Mean PnL</th>
+                  <th scope="col" class="num">PnL Gap</th>
+                  <th scope="col" class="num">Train Sharpe</th>
+                  <th scope="col" class="num">Held-Out Sharpe</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. RUN INSPECTOR -->
+      <section id="view-inspector" class="view-panel" aria-labelledby="h-inspector" hidden>
+        <div class="panel-head">
+          <h1 id="h-inspector">Run Inspector</h1>
+          <div class="controls-row">
+            <div class="ctrl-field">
+              <label for="insp-strategy">Strategy</label>
+              <select id="insp-strategy" class="ctrl-select mono"></select>
+            </div>
+            <div class="ctrl-field">
+              <label for="insp-regime">Regime</label>
+              <select id="insp-regime" class="ctrl-select mono"></select>
+            </div>
+            <div class="ctrl-field">
+              <label for="insp-seed">Seed</label>
+              <select id="insp-seed" class="ctrl-select mono"></select>
+            </div>
+          </div>
+        </div>
+        <div id="insp-empty" class="empty-msg" hidden></div>
+        <div id="insp-summary-strip" class="kv-strip"></div>
+        <div class="inspector-grid">
+          <div class="block">
+            <div class="block-head">
+              <h2>MTM PnL Curve &amp; Fills / Risk Ticks (USD)</h2>
+              <span id="insp-risk-badge" class="mono muted">0 violations</span>
+            </div>
+            <div id="chart-insp-pnl" class="chart-box" role="img" aria-label="MTM PnL curve over time"></div>
+            <div id="insp-hover-readout" class="mono readout">Hover chart or inspect events below.</div>
+            <div id="insp-pnl-table-wrap"></div>
+          </div>
+          <div class="block">
+            <div class="block-head">
+              <h2>Inventory Trajectory (shares)</h2>
+              <span id="insp-inv-limit" class="mono muted">Limit: &plusmn;100</span>
+            </div>
+            <div id="chart-insp-inv" class="chart-box" role="img" aria-label="Inventory over time with limit lines"></div>
+            <div id="insp-inv-table-wrap"></div>
+          </div>
+          <div class="block">
+            <div class="block-head">
+              <h2>Quoted Spread (ticks)</h2>
+              <span class="mono muted">ask_ticks - bid_ticks</span>
+            </div>
+            <div id="chart-insp-spread" class="chart-box" role="img" aria-label="Quoted spread in ticks over time"></div>
+            <div id="insp-spread-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ORDER BOOK REPLAY -->
+      <section id="view-replay" class="view-panel" aria-labelledby="h-replay" hidden>
+        <div class="panel-head">
+          <h1 id="h-replay">Order Book Replay</h1>
+          <div class="controls-row">
+            <div class="ctrl-field">
+              <label for="replay-run-select">Recorded Episode</label>
+              <select id="replay-run-select" class="ctrl-select mono"></select>
+            </div>
+            <div class="ctrl-field">
+              <button type="button" id="replay-prev" class="ctrl-btn">Prev (&larr;)</button>
+              <button type="button" id="replay-next" class="ctrl-btn">Next (&rarr;)</button>
+            </div>
+          </div>
+        </div>
+        <div id="replay-empty" class="empty-msg" hidden></div>
+        <div id="replay-scrubber-bar" class="scrubber-bar">
+          <label for="replay-slider" class="mono">Frame</label>
+          <input id="replay-slider" type="range" min="0" max="0" value="0" class="slider">
+          <span id="replay-frame-meta" class="mono num">0 / 0</span>
+        </div>
+        <div id="replay-telemetry" class="kv-strip"></div>
+        <div class="replay-grid">
+          <div class="block">
+            <div class="block-head"><h2>Top 5 Bids</h2><span class="mono muted">BUY depth</span></div>
+            <table id="replay-bids-table">
+              <thead><tr><th scope="col" class="num">Orders</th><th scope="col" class="num">Size (sh)</th><th scope="col" class="num">Ticks</th><th scope="col" class="num">Price (USD)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="block">
+            <div class="block-head"><h2>Top 5 Asks</h2><span class="mono muted">SELL depth</span></div>
+            <table id="replay-asks-table">
+              <thead><tr><th scope="col" class="num">Price (USD)</th><th scope="col" class="num">Ticks</th><th scope="col" class="num">Size (sh)</th><th scope="col" class="num">Orders</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MARKOUT ANALYSIS -->
+      <section id="view-markouts" class="view-panel" aria-labelledby="h-markouts" hidden>
+        <div class="panel-head">
+          <h1 id="h-markouts">Markout &amp; Adverse Selection Analysis</h1>
+          <div class="controls-row">
+            <div class="ctrl-field">
+              <label for="markout-band-strategy">CI Band Strategy</label>
+              <select id="markout-band-strategy" class="ctrl-select mono"></select>
+            </div>
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-head">
+            <h2>Post-Fill Markout by Horizon (USD / share, 95% CI band)</h2>
+            <span id="markout-regime-badge" class="mono muted">toxic_heavy</span>
+          </div>
+          <div id="chart-markouts" class="chart-box" role="img" aria-label="Markout by horizon across strategies"></div>
+          <div id="markouts-table-wrap"></div>
+        </div>
+        <div class="block">
+          <div class="block-head">
+            <h2>Adverse-Selection Cost &amp; Horizon Breakdown</h2>
+            <span class="mono muted">Positive adv. selection = loss against post-fill move</span>
+          </div>
+          <div class="table-wrap">
+            <table id="markout-summary-table">
+              <thead>
+                <tr>
+                  <th scope="col">Strategy</th>
+                  <th scope="col" class="num">100ms Markout</th>
+                  <th scope="col" class="num">1000ms Markout</th>
+                  <th scope="col" class="num">10000ms Markout</th>
+                  <th scope="col" class="num">Adv. Sel Cost [95% CI]</th>
+                  <th scope="col" class="num">Spread Capture</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. TOXICITY CALIBRATION -->
+      <section id="view-calibration" class="view-panel" aria-labelledby="h-calibration" hidden>
+        <div class="panel-head">
+          <h1 id="h-calibration">Toxicity Signal Calibration (Train Split Only)</h1>
+          <p id="cal-split-badge" class="panel-sub mono">Disjoint train/test verification</p>
+        </div>
+        <div id="cal-metrics-strip" class="kv-strip"></div>
+        <div class="two-col-grid">
+          <div class="block">
+            <div class="block-head">
+              <h2>Reliability Diagram (&Phi;_t vs. Empirical Move Rate)</h2>
+              <span id="cal-thresh-label" class="mono muted">Threshold &theta;*</span>
+            </div>
+            <div id="chart-cal-reliability" class="chart-box" role="img" aria-label="Toxicity signal reliability diagram"></div>
+            <div id="cal-reliability-table-wrap"></div>
+          </div>
+          <div class="block">
+            <div class="block-head">
+              <h2>Train-Split Threshold Sweep (&theta;)</h2>
+              <span class="mono muted">Composite 0.6 z(PnL) + 0.4 z(Sharpe)</span>
+            </div>
+            <div id="chart-cal-sweep" class="chart-box" role="img" aria-label="Threshold sweep on training seeds"></div>
+            <div id="cal-sweep-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. SENSITIVITY -->
+      <section id="view-sensitivity" class="view-panel" aria-labelledby="h-sensitivity" hidden>
+        <div class="panel-head">
+          <h1 id="h-sensitivity">Assumptions Sensitivity Matrix</h1>
+          <span id="sens-regime-badge" class="panel-sub mono">Regime: toxic_heavy</span>
+        </div>
+        <div class="block">
+          <div class="block-head">
+            <h2>Mean Held-Out PnL (USD) Across Alternative Assumption Sets</h2>
+            <span class="mono muted">Color encodes sign only</span>
+          </div>
+          <div class="table-wrap">
+            <table id="sensitivity-table">
+              <thead><tr></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-head"><h2>Assumption Set Definitions</h2></div>
+          <div id="sensitivity-defs" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 7. TOURNAMENT -->
+      <section id="view-tournament" class="view-panel" aria-labelledby="h-tournament" hidden>
+        <div class="panel-head">
+          <h1 id="h-tournament">Head-to-Head Tournament Leaderboard</h1>
+          <p id="tourney-updated" class="panel-sub mono">Last updated: --</p>
+        </div>
+        <div class="block">
+          <div class="block-head">
+            <h2>Simultaneous Shared-LOB Standings</h2>
+            <span id="tourney-protocol-meta" class="mono muted">--</span>
+          </div>
+          <div class="table-wrap">
+            <table id="tournament-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="num">Rank</th>
+                  <th scope="col">Strategy</th>
+                  <th scope="col" class="num">Points</th>
+                  <th scope="col" class="num">Wins</th>
+                  <th scope="col" class="num">Mean PnL (USD)</th>
+                  <th scope="col" class="num">Mean Sharpe</th>
+                  <th scope="col">Head-to-Head (W-L-T)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. ABOUT & ASSUMPTIONS -->
+      <section id="view-about" class="view-panel" aria-labelledby="h-about" hidden>
+        <div class="panel-head">
+          <h1 id="h-about">System Provenance &amp; Market Assumptions</h1>
+          <div class="controls-row">
+            <a href="./SUBMISSION.md" class="ctrl-link mono" target="_blank" rel="noopener">Open SUBMISSION.md</a>
+            <a href="./assumptions.yaml" class="ctrl-link mono" target="_blank" rel="noopener">Open assumptions.yaml</a>
+          </div>
+        </div>
+        <div id="about-provenance-strip" class="kv-strip"></div>
+        <div class="block">
+          <div class="block-head">
+            <h2>assumptions.yaml Registry</h2>
+            <span class="mono muted">Every parameter, value, unit, and rationale</span>
+          </div>
+          <div class="table-wrap">
+            <table id="assumptions-table">
+              <thead>
+                <tr>
+                  <th scope="col">Parameter</th>
+                  <th scope="col">Value &amp; Unit</th>
+                  <th scope="col">Rationale</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./vendor/uplot/uPlot.iife.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
