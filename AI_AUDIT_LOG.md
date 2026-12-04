@@ -1,0 +1,36 @@
+# AI Assistance Audit Log
+
+This log documents all LLM tools used during development of `yubi-challenge-ps3`, along with real defects produced by AI-generated code, their root-cause diagnoses, and verified fixes.
+
+## Tools & Models Used
+
+- **Orchestrator & Engineering Assistant**: Antigravity agentic coding system powered by Google DeepMind Gemini model (lead coordinator + parallel `module-engineer` subagents for Simulator, Strategies, Risk, Metrics, Tests, Benchmarks/Tournament, Notebooks, and Reviewer).
+- **Static & Runtime Verification Tooling**: `ruff==0.17.6`, `mypy==2.4.1`, `pytest==9.2.0`, `hypothesis==6.170.28`, `nbconvert==7.17.6`, `playwright-core@1.51.1` + headless Chrome, `axe-core@4.10.2`.
+
+## Documented AI Flaws, Diagnoses & Fixes
+
+### 1. Avellaneda-Stoikov Unit Scaling & Skew Collapse (`src/agents/avellaneda_stoikov.py`)
+- **Flaw**: Initial Agent B code computed `kappa_usd = kappa / tick_size` (`1.5 / 0.01 = 150.0`), yielding `(2/gamma)*ln(1 + gamma/kappa_usd) = 0.0133 USD` (0.66 ticks half-spread, clamped to 1 tick), AND capped `max_r_shift = half_spread_ticks - min_half_spread_ticks = 0`.
+- **Impact**: `AvellanedaStoikovAgent` produced zero inventory skew and quoted a constant 1-tick half-spread—behaving identically to `NaiveMidAgent` (`-87.53 USD` in `toxic_heavy`).
+- **Diagnosis & Fix**: Recalibrated A-S parameters in `assumptions.yaml` (`gamma=0.14`, `kappa=0.32` per tick) so base half-spread scales naturally with tick/volatility, and updated `max_r_shift = max(1, half_spread_ticks // 2)` with a strict mid-price guard so inventory skew shifts quotes without crossing mid.
+
+### 2. Toxicity-Aware Reservation Feedback Explosion (`src/agents/toxicity_aware.py`)
+- **Flaw**: `ToxicityAwareAgent` originally (a) shifted `r_adj_usd` *toward* `flow_dir` (`+0.5 * flow_dir * ...`), chasing short-term price spikes, (b) updated OFI with symmetric fast decay (`alpha=0.25`), causing spreads to collapse mid-burst, and (c) forgot to clamp `base_half_int` to `max_half_spread_ticks` when computing `max_r_shift = base_half_int // 2`.
+- **Impact**: On `volatile` and `toxic_heavy` seed `2`, high instantaneous `sigma^2` caused `max_r_shift` to explode exponentially, driving quoted asks to `4,285,864` ticks (`$42,858.64`) and book mid to `$25,252.07`.
+- **Diagnosis & Fix**: Clamped `base_half_int` to `[min_half_spread_ticks, max_half_spread_ticks]`, removed flow-chasing reservation shift in favor of purely defensive asymmetric spread widening and size scaling, and introduced a fast-attack (`0.35`) / slow-decay (`0.04`) envelope on `Phi_t`.
+
+### 3. NoiseTrader Mid-Price Decoupling (`src/sim/order_flow.py`)
+- **Flaw**: `NoiseTrader.step` anchored limit orders exclusively to `book.mid_ticks()` (or `best_bid + 1` on one-sided books), ignoring `fallback_fair_ticks` whenever any resting order remained.
+- **Impact**: After aggressive sweeps by `InformedTrader`, the LOB mid walked randomly to `$32.38`–`$133.13` while latent fair value remained `$99.15`–`$100.74`.
+- **Diagnosis & Fix**: Anchored `NoiseTrader` limit placement to a bounded blend of causal `fair_ticks_at(t)` and `mid_ticks` (falling back strictly to `fair_ticks_at(t)` on one-sided or decoupled books).
+
+### 4. Circular Package Import & One-Sided PnL Reconciliation Mismatch (`src/sim/engine.py`)
+- **Flaw**: Importing `src.agents.registry` before `src.sim.engine` caused an `ImportError` circular import via `src.agents.base` -> `src.sim.__init__` -> `src.sim.engine`. Additionally, `_record_agent_trace` marked one-sided books against latent `fair_value` while `analytics.py` marked against `last_known_mid_price`, causing `PnL reconciliation failed` on `toxic_heavy` runs.
+- **Diagnosis & Fix**: Moved `MarketMaker` import in `src/sim/engine.py` under `if TYPE_CHECKING:`, switched trace/result marking fallback to causal `last_known_mid_price`, recorded a final `"END"` trace at `episode_duration_ms`, and restored unconditional `verify_reconciliation=True`.
+
+### 5. Trading-Desk UI Bugs Caught by Visual & Accessibility Audits (`ui/app.js`, `ui/styles.css`, `ui/index.html`)
+- **Flaws**:
+  1. `uPlot` defaulted X-axes to Unix epoch timestamps (`1/1/70 5:30am`) because `scales: { x: { time: false } }` was omitted.
+  2. Initial `ui/app.js` referenced `episodes`/`sensitivity_sets`/`n_test_seeds` instead of the actual `traces`/`replays`/`sets`/`test_seeds` schema keys emitted by `benchmark.py`.
+  3. `axe-core` flagged WCAG AA color-contrast failure (`4.34:1 < 4.5:1`) on `#15803d` green text over `#efefe9` highlighted rows, plus missing `tabindex="0"` on `.table-wrap` scrollable containers and a missing `<link rel="icon">` causing a 404 console error.
+- **Diagnosis & Fix**: Added `scales: { x: { time: false } }` with `0s..60s` tick labels, aligned JSON schema lookups against `outputs/*.json`, darkened light-mode `--pos` to `#116932` (`>5.5:1`), added `tabindex="0"` to `.table-wrap`, and verified zero serious/critical `axe-core` findings across 1280px/390px and light/dark themes.
