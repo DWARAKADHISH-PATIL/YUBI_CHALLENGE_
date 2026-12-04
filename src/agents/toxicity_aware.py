@@ -70,6 +70,12 @@ class ToxicityAwareAgent(AvellanedaStoikovAgent):
         self._vpin_bucket_volume = max(1, int(params["vpin_bucket_volume"]))
         self._vpin_window_buckets = max(1, int(params["vpin_window_buckets"]))
         self._ofi_ewma_alpha = float(params["ofi_ewma_alpha"])
+        self._ofi_gain = float(params.get("ofi_gain", 3.0))
+        self._vpin_weight = float(params.get("vpin_weight", 0.50))
+        self._phi_attack_alpha = float(params.get("phi_attack_alpha", 0.35))
+        self._phi_decay_alpha = float(params.get("phi_decay_alpha", 0.04))
+        self._asym_spread_weight = float(params.get("asym_spread_weight", 0.60))
+        self._asym_size_weight = float(params.get("asym_size_weight", 0.50))
         self._toxicity_threshold = float(params["toxicity_threshold"])
         self._toxicity_spread_multiplier = float(params["toxicity_spread_multiplier"])
         self._toxicity_size_scale_min = float(params["toxicity_size_scale_min"])
@@ -197,10 +203,11 @@ class ToxicityAwareAgent(AvellanedaStoikovAgent):
         mid_ticks = super()._update_market_state(event)
         self._update_vpin(event, mid_ticks)
         self._update_ofi(event)
-        scaled_ofi = min(1.0, 3.0 * abs(self._ofi_ewma))
-        raw_phi = max(0.0, min(1.0, 0.50 * self._vpin + 0.50 * scaled_ofi))
+        scaled_ofi = min(1.0, self._ofi_gain * abs(self._ofi_ewma))
+        w_v = self._vpin_weight
+        raw_phi = max(0.0, min(1.0, w_v * self._vpin + (1.0 - w_v) * scaled_ofi))
         # Fast-attack, slow-decay causal envelope prevents premature spread collapse mid-burst
-        rate = 0.35 if raw_phi >= self._phi_smoothed else 0.04
+        rate = self._phi_attack_alpha if raw_phi >= self._phi_smoothed else self._phi_decay_alpha
         self._phi_smoothed = max(
             0.0, min(1.0, rate * raw_phi + (1.0 - rate) * self._phi_smoothed)
         )
@@ -233,8 +240,8 @@ class ToxicityAwareAgent(AvellanedaStoikovAgent):
         # Defensive skew only: do not tighten toward incoming flow; widen the exposed
         # side further when directional flow (OFI + signed VPIN) aligns with toxicity.
         flow_dir = max(-1.0, min(1.0, 0.5 * self._ofi_ewma + 0.5 * self._vpin_signed))
-        bid_half_usd = tox_half_usd * (1.0 + 0.6 * max(0.0, -flow_dir) * excess)
-        ask_half_usd = tox_half_usd * (1.0 + 0.6 * max(0.0, flow_dir) * excess)
+        bid_half_usd = tox_half_usd * (1.0 + self._asym_spread_weight * max(0.0, -flow_dir) * excess)
+        ask_half_usd = tox_half_usd * (1.0 + self._asym_spread_weight * max(0.0, flow_dir) * excess)
 
         bid_half_ticks = max(
             self._min_half_spread_ticks,
@@ -278,8 +285,8 @@ class ToxicityAwareAgent(AvellanedaStoikovAgent):
         ask_ticks = max(bid_ticks + 1, ask_ticks)
 
         # Scale down exposed side size during directional toxicity spikes (keep >= 1 share quoted)
-        bid_target_size = max(1, round(target_base_size * (1.0 - 0.5 * max(0.0, -flow_dir) * excess)))
-        ask_target_size = max(1, round(target_base_size * (1.0 - 0.5 * max(0.0, flow_dir) * excess)))
+        bid_target_size = max(1, round(target_base_size * (1.0 - self._asym_size_weight * max(0.0, -flow_dir) * excess)))
+        ask_target_size = max(1, round(target_base_size * (1.0 - self._asym_size_weight * max(0.0, flow_dir) * excess)))
         bid_size, _ = self._inventory_clipped_sizes(bid_target_size)
         _, ask_size = self._inventory_clipped_sizes(ask_target_size)
         bid_target = (bid_ticks, bid_size) if bid_size > 0 else None

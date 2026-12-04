@@ -31,6 +31,14 @@ market_structure:
     value: 5
     unit: "levels"
     rationale: "Top 5 bid/ask price levels emitted in market data snapshots and UI order book replay."
+  noise_mid_blend_weight:
+    value: 0.5
+    unit: "ratio"
+    rationale: "Weight on observable LOB mid vs. causal fair value when NoiseTrader quotes within anchor band."
+  noise_mid_anchor_band_ticks:
+    value: 6
+    unit: "ticks"
+    rationale: "Minimum band around causal fair value before NoiseTrader reverts limit anchoring to fundamental value."
 
 risk_limits:
   max_inventory:
@@ -209,6 +217,7 @@ splits_and_evaluation:
   sample_run_regime: "calm"
   bootstrap_samples: 1000
   confidence_level: 0.95
+  calibration_threshold_grid: [0.25, 0.32, 0.38, 0.42, 0.48, 0.55, 0.65]
   scoring_metric:
     primary: "mean_pnl_usd"
     secondary: "sharpe_ratio"
@@ -242,6 +251,12 @@ strategy_defaults:
     vpin_bucket_volume: 30
     vpin_window_buckets: 12
     ofi_ewma_alpha: 0.20
+    ofi_gain: 3.0
+    vpin_weight: 0.50
+    phi_attack_alpha: 0.35
+    phi_decay_alpha: 0.04
+    asym_spread_weight: 0.60
+    asym_size_weight: 0.50
     toxicity_threshold: 0.42
     toxicity_spread_multiplier: 3.0
     toxicity_size_scale_min: 0.2

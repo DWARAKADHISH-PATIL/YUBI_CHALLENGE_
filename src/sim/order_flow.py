@@ -34,6 +34,8 @@ class NoiseTrader:
         self.quote_spread_ticks = int(regime_cfg["noise_quote_spread_ticks"])
         self.size_min = int(regime_cfg["noise_size_min"])
         self.size_max = int(regime_cfg["noise_size_max"])
+        self.mid_blend_weight = float(regime_cfg.get("noise_mid_blend_weight", 0.5))
+        self.anchor_band_ticks = int(regime_cfg.get("noise_mid_anchor_band_ticks", 6))
 
     def participant_id_for_side(self, side: Side) -> str:
         """Return distinct buyer/seller pool IDs so uninformed flow can match across sides."""
@@ -66,8 +68,10 @@ class NoiseTrader:
 
         mid = book.mid_ticks()
         fair_ref = max(1, fallback_fair_ticks)
-        if mid is not None and abs(mid - fair_ref) <= max(6, 3 * self.quote_spread_ticks):
-            ref_ticks = int(round(0.5 * mid + 0.5 * fair_ref))
+        band = max(self.anchor_band_ticks, 3 * self.quote_spread_ticks)
+        if mid is not None and abs(mid - fair_ref) <= band:
+            w = self.mid_blend_weight
+            ref_ticks = int(round(w * mid + (1.0 - w) * fair_ref))
         else:
             ref_ticks = fair_ref
 

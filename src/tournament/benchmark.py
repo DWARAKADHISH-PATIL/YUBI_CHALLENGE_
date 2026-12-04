@@ -392,10 +392,11 @@ def calibrate_toxicity_threshold(
     prev_level = logging.getLogger().level
     logging.getLogger().setLevel(logging.ERROR)
     try:
+        cfg_grid = config["splits_and_evaluation"].get("calibration_threshold_grid")
         candidates = (
             [float(t) for t in candidate_thresholds]
             if candidate_thresholds is not None
-            else list(_DEFAULT_THRESHOLD_GRID)
+            else ([float(t) for t in cfg_grid] if cfg_grid else list(_DEFAULT_THRESHOLD_GRID))
         )
         markout_horizons_ms = [int(h) for h in config["simulation_horizon"]["markout_horizons_ms"]]
         workers = (
