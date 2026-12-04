@@ -382,7 +382,11 @@ class RiskManager:
         accepted_actions: list[OrderAction] = []
         window = self._prune_rate_window(agent_id, timestamp_ms)
 
-        for action in actions:
+        # Partition cancels before placements so intra-batch cancels clear resting state first.
+        cancels = [a for a in actions if isinstance(a, (CancelOrder, CancelAll))]
+        placements = [a for a in actions if isinstance(a, PlaceOrder)]
+
+        for action in (*cancels, *placements):
             if len(window) >= self.max_messages_per_window:
                 batch_violations.append(
                     self._record_violation(

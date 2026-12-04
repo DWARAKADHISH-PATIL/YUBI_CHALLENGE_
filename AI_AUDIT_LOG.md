@@ -51,3 +51,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 9. Silent Drops on Halted / Killed Arrival in `_handle_agent_action` (Found During Human Review)
 - **Flaw**: `SimulationEngine._handle_agent_action` silently returned when a delayed `PlaceOrder` arrived while `state.halted` or `agent_id in state.killed_agents`.
 - **Diagnosis & Fix**: Added `RiskManager.record_arrival_rejection(...)` and recorded `RiskViolation` entries with `rule="MARKET_HALTED"` or `rule="KILL_SWITCH_ARRIVAL"` (`action_taken="REJECTED"`) before dropping the order. Added `test_halted_and_killed_arrival_drops_record_risk_violations`.
+
+### 10. Order-Sensitive Batch Cancel vs. Place Rejection (`src/risk/risk_manager.py`) (Found During Human Review)
+- **Flaw**: `RiskManager.filter_actions` evaluated `actions` in raw list order, rejecting a `PlaceOrder` listed before a `CancelOrder` in the same batch that would have removed the conflicting resting order.
+- **Diagnosis & Fix**: Partitioned `actions` into cancels (`CancelOrder`, `CancelAll`) followed by `PlaceOrder`s (preserving relative placement order) after the kill-switch check, and added `test_place_before_cancel_in_same_batch_accepted`.
