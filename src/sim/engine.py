@@ -6,11 +6,10 @@ import heapq
 import math
 import time
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
-from src.agents.base import MarketMaker
 from src.sim.config import config_hash
 from src.sim.models import (
     AgentTracePoint,
@@ -33,6 +32,9 @@ from src.sim.models import (
 from src.sim.order_book import LimitOrderBook
 from src.sim.order_flow import InformedTrader, NoiseTrader
 from src.sim.price_process import FairValueProcess
+
+if TYPE_CHECKING:
+    from src.agents.base import MarketMaker
 
 
 class RiskManagerProtocol(Protocol):
@@ -248,6 +250,10 @@ class SimulationEngine:
             state.total_events += 1
 
             self._dispatch_event(state, ts_ms, kind, payload)
+
+        self._record_series_point(state, episode_duration_ms)
+        for agent in agents:
+            self._record_agent_trace(state, agent, episode_duration_ms, event_kind="END")
 
         return self._build_result(state, seed=seed, regime=regime, sensitivity=sensitivity)
 
@@ -693,7 +699,7 @@ class SimulationEngine:
         mid_ticks = state.book.mid_ticks()
         mid_price = mid_ticks * state.tick_size if mid_ticks is not None else None
         fv = state.fair_process.fair_value_at(ts_ms)
-        mark = mid_price if mid_price is not None else fv
+        mark = mid_price if mid_price is not None else state.last_known_mid_price
         mtm_pnl = agent.cash + agent.inventory * mark
 
         resting = state.book.resting_orders_for(agent.agent_id)
@@ -796,7 +802,9 @@ class SimulationEngine:
         """Assemble immutable-friendly SimulationResult summary for downstream metrics."""
         end_fv = state.fair_process.fair_value_at(state.episode_duration_ms)
         end_mid = state.book.mid_ticks()
-        final_mark = end_mid * state.tick_size if end_mid is not None else end_fv
+        final_mark = (
+            end_mid * state.tick_size if end_mid is not None else state.last_known_mid_price
+        )
 
         final_summary = {
             agent.agent_id: {

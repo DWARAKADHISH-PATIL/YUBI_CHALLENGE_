@@ -227,23 +227,23 @@ strategy_defaults:
     skew_ticks_per_share: 0.06
   avellaneda_stoikov:
     quote_size: 5
-    gamma: 0.05
-    kappa: 1.5
+    gamma: 0.14
+    kappa: 0.32
     horizon_sec: 10.0
     vol_ewma_alpha: 0.15
     min_half_spread_ticks: 1
     max_half_spread_ticks: 20
   toxicity_aware:
     quote_size: 5
-    gamma: 0.06
-    kappa: 1.5
+    gamma: 0.14
+    kappa: 0.32
     horizon_sec: 10.0
     vol_ewma_alpha: 0.15
     vpin_bucket_volume: 30
     vpin_window_buckets: 12
-    ofi_ewma_alpha: 0.25
+    ofi_ewma_alpha: 0.20
     toxicity_threshold: 0.42
-    toxicity_spread_multiplier: 2.8
+    toxicity_spread_multiplier: 3.0
     toxicity_size_scale_min: 0.2
     min_half_spread_ticks: 1
     max_half_spread_ticks: 25

@@ -157,14 +157,15 @@ class AvellanedaStoikovAgent(BaseQuotingAgent):
             self._min_half_spread_ticks,
             min(self._max_half_spread_ticks, round((0.5 * delta_usd) / self._tick_size)),
         )
-        max_r_shift = max(0, half_spread_ticks - self._min_half_spread_ticks)
+        # Bound skew to at most half the spread so the unwinding side retains positive spread
+        max_r_shift = max(1, half_spread_ticks // 2)
         r_ticks = max(
             mid_round - max_r_shift,
             min(mid_round + max_r_shift, round(r_usd / self._tick_size)),
         )
 
-        bid_ticks = max(1, r_ticks - half_spread_ticks)
-        ask_ticks = max(bid_ticks + 1, r_ticks + half_spread_ticks)
+        bid_ticks = max(1, min(mid_round - self._min_half_spread_ticks, r_ticks - half_spread_ticks))
+        ask_ticks = max(mid_round + self._min_half_spread_ticks, r_ticks + half_spread_ticks)
         if event.best_ask_ticks is not None and event.best_ask_ticks > 1:
             bid_ticks = min(bid_ticks, event.best_ask_ticks - 1)
         if event.best_bid_ticks is not None:

@@ -65,23 +65,18 @@ class NoiseTrader:
         size = int(self._rng.integers(self.size_min, self.size_max + 1))
 
         mid = book.mid_ticks()
-        if mid is not None:
-            ref_ticks = int(round(mid))
+        fair_ref = max(1, fallback_fair_ticks)
+        if mid is not None and abs(mid - fair_ref) <= max(6, 3 * self.quote_spread_ticks):
+            ref_ticks = int(round(0.5 * mid + 0.5 * fair_ref))
         else:
-            bb = book.best_bid()
-            ba = book.best_ask()
-            if bb is not None:
-                ref_ticks = bb + 1
-            elif ba is not None:
-                ref_ticks = max(1, ba - 1)
-            else:
-                ref_ticks = max(1, fallback_fair_ticks)
+            ref_ticks = fair_ref
 
         if self._rng.random() < self.market_order_prob:
+            mkt_ref = int(round(mid)) if mid is not None else fair_ref
             return [
                 PlaceOrder(
                     side=side,
-                    price_ticks=max(1, ref_ticks),
+                    price_ticks=max(1, mkt_ref),
                     size=size,
                     order_type="MARKET",
                     tif="IOC",
