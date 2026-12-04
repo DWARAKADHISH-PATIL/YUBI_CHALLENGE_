@@ -133,7 +133,7 @@ def _execute_tasks(
     max_workers: int,
 ) -> list[dict[str, Any]]:
     """Run episode tasks in parallel across processes when beneficial, with safe fallback."""
-    if max_workers <= 1 or len(tasks) < 8:
+    if max_workers <= 1 or len(tasks) <= 45:
         return [_run_episode_worker(task) for task in tasks]
 
     try:
