@@ -257,7 +257,7 @@ strategy_defaults:
     phi_decay_alpha: 0.04
     asym_spread_weight: 0.60
     asym_size_weight: 0.50
-    toxicity_threshold: 0.42
+    toxicity_threshold: 0.25
     toxicity_spread_multiplier: 3.0
     toxicity_size_scale_min: 0.2
     min_half_spread_ticks: 1
