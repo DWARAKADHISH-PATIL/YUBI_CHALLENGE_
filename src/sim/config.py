@@ -6,7 +6,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -67,7 +67,7 @@ def load_config(
         overrides = sens_sets[sensitivity].get("overrides", {})
         for dotted_key, val in overrides.items():
             _set_nested(raw, dotted_key, val)
-    return _unwrap_values(raw)
+    return cast(dict[str, Any], _unwrap_values(raw))
 
 
 def config_hash(cfg: dict[str, Any]) -> str:
