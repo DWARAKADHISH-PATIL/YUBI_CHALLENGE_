@@ -2,7 +2,7 @@ Submission Header: Problem 3, Adversarial Market-Making Agent
 Candidate Name: Dwarakadhish Patil
 Institution & Roll Identifier: VIT (PS3 Submission)
 GitHub Repository Link: https://github.com/dwarakadhish-patil/yubi-challenge-ps3
-Target Commit Hash: ed7ba5e8aecb4ef4973675c5cca26fec1d4685f4
+Target Commit Hash: 9a7dcdd71660633fdc6ac33601dddf8d56f974f0
 
 ## 1. Problem Definition
 Market makers supply continuous two-sided liquidity, earning bid-ask spread while bearing inventory risk and adverse selection from informed order flow. Against latency-advantaged snipers observing short-horizon fair-value moves, symmetric tight quoting suffers systematic post-fill losses (negative markouts). The objective is an event-driven, strictly causal quoting agent that captures spread in calm markets while bounding inventory, enforcing hard safety invariants, and defending against toxic flow.
@@ -10,7 +10,7 @@ Market makers supply continuous two-sided liquidity, earning bid-ask spread whil
 ## 2. Solution Approach
 We build an offline event-driven simulation and quoting stack configured entirely in `assumptions.yaml`:
 1. `make run` (`python -m src.cli run --quick`) executes the causal simulator, calibrates `ToxicityAwareAgent` on `train_seeds` (`0..19`), evaluates `test_seeds` (`1000..1024`), and exports `outputs/`.
-2. `make bench` runs all 25 held-out seeds across four regimes (`calm`, `volatile`, `toxic_heavy`, `no_informed`), four sensitivity sets, and a 30-match shared-LOB tournament (`57.55s`).
+2. `make bench` runs all 25 held-out seeds across four regimes (`calm`, `volatile`, `toxic_heavy`, `no_informed`), four sensitivity sets, and a 30-match shared-LOB tournament (`55.97s`).
 3. Trade-off: `ToxicityAwareAgent` sacrifices fill rate (`0.314` vs. `0.508` for `naive_mid` in `toxic_heavy`) by widening spreads and shrinking quote sizes when VPIN+OFI spikes, trading volume for positive adverse-selection-adjusted PnL.
 
 ## 3. User Interface Design
