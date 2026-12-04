@@ -1,0 +1,285 @@
+# Market Structure & Simulation Assumptions
+# Every unstated parameter in the PS3 brief is explicitly parameterized here.
+# No hardcoded simulation or strategy constants are permitted in source code.
+
+metadata:
+  schema_version: "1.0.0"
+  description: "Adversarial Market-Making Simulation & Tournament Configuration"
+  data_source:
+    primary: "synthetic_seeded_simulator"
+    external_datasets: []
+    note: "Self-contained synthetic event-driven LOB simulator; zero network access required."
+
+market_structure:
+  currency:
+    value: "USD"
+    unit: "currency"
+    rationale: "Standard quote currency for single-asset equity/ETF microstructure simulation."
+  tick_size:
+    value: 0.01
+    unit: "USD"
+    rationale: "US equity/ETF minimum price increment ($0.01); integer ticks prevent float drift."
+  lot_size:
+    value: 1
+    unit: "shares"
+    rationale: "Single-share minimum order increment for fine-grained inventory control."
+  initial_price_ticks:
+    value: 10000
+    unit: "ticks"
+    rationale: "Starts at $100.00 so a 1-tick spread equals 1.0 bp, giving realistic tick-to-spread granularity."
+  book_depth_levels:
+    value: 5
+    unit: "levels"
+    rationale: "Top 5 bid/ask price levels emitted in market data snapshots and UI order book replay."
+
+risk_limits:
+  max_inventory:
+    value: 100
+    unit: "shares"
+    rationale: "Caps directional exposure at 100 shares (~$10,000 notional) to bound tail inventory risk."
+  max_order_size:
+    value: 20
+    unit: "shares"
+    rationale: "Single order capped at 20% of max_inventory to prevent sudden limit breaches."
+  min_order_size:
+    value: 1
+    unit: "shares"
+    rationale: "Matches lot_size; non-positive orders are rejected."
+  kill_switch_loss:
+    value: -250.0
+    unit: "USD"
+    rationale: "Hard stop if cumulative mark-to-market PnL drops below -$250 to contain runaway toxic loss."
+  kill_switch_inventory:
+    value: 105
+    unit: "shares"
+    rationale: "Safety backstop slightly above max_inventory if simultaneous fills breach the soft cap."
+  rate_limit_window_ms:
+    value: 1000
+    unit: "ms"
+    rationale: "1-second rolling window for order message throttling."
+  max_messages_per_window:
+    value: 60
+    unit: "messages"
+    rationale: "Prevents quote-stuffing loops while allowing frequent repricing on active markets."
+  allow_self_trade:
+    value: false
+    unit: "boolean"
+    rationale: "Cancel-newest self-trade prevention enforced by the risk and matching layers."
+
+latency_model:
+  distribution:
+    value: "lognormal"
+    unit: "distribution"
+    rationale: "Right-skewed lognormal captures realistic network/gateway jitter tails."
+  order_latency_mean_ms:
+    value: 5.0
+    unit: "ms"
+    rationale: "5 ms mean colocation-adjacent order-entry latency."
+  order_latency_std_ms:
+    value: 2.0
+    unit: "ms"
+    rationale: "Moderate jitter around order entry."
+  cancel_latency_mean_ms:
+    value: 4.0
+    unit: "ms"
+    rationale: "Cancel requests slightly faster than new order validation."
+  cancel_latency_std_ms:
+    value: 1.5
+    unit: "ms"
+    rationale: "Moderate cancel jitter; non-zero cancel latency creates realistic stale-quote sniping risk."
+  min_latency_ms:
+    value: 1
+    unit: "ms"
+    rationale: "Positive causal delay ensures agents never act instantaneously at event timestamp."
+  max_latency_ms:
+    value: 50
+    unit: "ms"
+    rationale: "Tail latency cap to avoid unrealistic multi-second stalls."
+
+matching_and_fees:
+  matching_rule:
+    value: "price_time_priority"
+    unit: "rule"
+    rationale: "Standard continuous double auction FIFO matching per price level."
+  fill_at_touch:
+    value: true
+    unit: "boolean"
+    rationale: "Resting limit orders fill in FIFO queue order when crossed by incoming marketable flow."
+  maker_fee_bps:
+    value: 0.0
+    unit: "bps"
+    rationale: "Zero baseline fee to isolate pure spread capture vs. adverse selection; tested in sensitivity."
+  taker_fee_bps:
+    value: 0.0
+    unit: "bps"
+    rationale: "Zero baseline taker fee; non-zero fee/rebate tested in sensitivity_sets."
+
+simulation_horizon:
+  episode_duration_ms:
+    value: 60000
+    unit: "ms"
+    rationale: "60-second simulated trading session (~1,500-2,500 events), fast enough for 100+ benchmark episodes."
+  timer_interval_ms:
+    value: 100
+    unit: "ms"
+    rationale: "100 ms periodic wakeup for agent inventory/repricing maintenance."
+  fair_value_step_ms:
+    value: 50
+    unit: "ms"
+    rationale: "Latent fair value evolves on a 50 ms causal grid; exact horizon shifts computed without future leak."
+  markout_horizons_ms:
+    value: [100, 1000, 10000]
+    unit: "ms"
+    rationale: "Short (100ms), medium (1s), and long (10s) post-fill markouts quantify immediate vs. persistent toxicity."
+
+price_and_flow_regimes:
+  calm:
+    description: "Low-volatility range-bound market with low informed-trader share."
+    fair_value_sigma_per_sqrt_s: 0.04
+    mean_reversion_kappa: 0.05
+    jump_prob_per_s: 0.02
+    jump_std_ticks: 3.0
+    noise_arrival_rate_hz: 18.0
+    noise_market_order_prob: 0.30
+    noise_cancel_prob: 0.25
+    noise_quote_spread_ticks: 2
+    noise_size_min: 1
+    noise_size_max: 8
+    informed_arrival_rate_hz: 1.5
+    informed_horizon_ms: 2000
+    informed_edge_threshold_ticks: 2
+    informed_size_min: 2
+    informed_size_max: 8
+  volatile:
+    description: "High fundamental volatility with jump shocks and moderate informed flow."
+    fair_value_sigma_per_sqrt_s: 0.14
+    mean_reversion_kappa: 0.02
+    jump_prob_per_s: 0.12
+    jump_std_ticks: 6.0
+    noise_arrival_rate_hz: 24.0
+    noise_market_order_prob: 0.35
+    noise_cancel_prob: 0.30
+    noise_quote_spread_ticks: 3
+    noise_size_min: 1
+    noise_size_max: 10
+    informed_arrival_rate_hz: 3.0
+    informed_horizon_ms: 2000
+    informed_edge_threshold_ticks: 2
+    informed_size_min: 3
+    informed_size_max: 10
+  toxic_heavy:
+    description: "Adversarial regime dominated by short-horizon informed snipers."
+    fair_value_sigma_per_sqrt_s: 0.10
+    mean_reversion_kappa: 0.02
+    jump_prob_per_s: 0.08
+    jump_std_ticks: 5.0
+    noise_arrival_rate_hz: 16.0
+    noise_market_order_prob: 0.25
+    noise_cancel_prob: 0.25
+    noise_quote_spread_ticks: 2
+    noise_size_min: 1
+    noise_size_max: 6
+    informed_arrival_rate_hz: 8.5
+    informed_horizon_ms: 2500
+    informed_edge_threshold_ticks: 1
+    informed_size_min: 5
+    informed_size_max: 15
+  no_informed:
+    description: "Control regime with zero informed traders to verify non-toxic baseline profitability."
+    fair_value_sigma_per_sqrt_s: 0.06
+    mean_reversion_kappa: 0.04
+    jump_prob_per_s: 0.02
+    jump_std_ticks: 3.0
+    noise_arrival_rate_hz: 20.0
+    noise_market_order_prob: 0.35
+    noise_cancel_prob: 0.25
+    noise_quote_spread_ticks: 2
+    noise_size_min: 1
+    noise_size_max: 8
+    informed_arrival_rate_hz: 0.0
+    informed_horizon_ms: 0
+    informed_edge_threshold_ticks: 999
+    informed_size_min: 0
+    informed_size_max: 0
+
+splits_and_evaluation:
+  train_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  test_seeds: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024]
+  sample_run_seed: 1000
+  sample_run_regime: "calm"
+  bootstrap_samples: 1000
+  confidence_level: 0.95
+  scoring_metric:
+    primary: "mean_pnl_usd"
+    secondary: "sharpe_ratio"
+    rationale: "Evaluates profitability adjusted for cross-seed variance and drawdown."
+
+strategy_defaults:
+  naive_mid:
+    quote_size: 5
+    half_spread_ticks: 1
+  fixed_spread:
+    quote_size: 5
+    half_spread_ticks: 3
+  inventory_skew:
+    quote_size: 5
+    base_half_spread_ticks: 3
+    skew_ticks_per_share: 0.06
+  avellaneda_stoikov:
+    quote_size: 5
+    gamma: 0.05
+    kappa: 1.5
+    horizon_sec: 10.0
+    vol_ewma_alpha: 0.15
+    min_half_spread_ticks: 1
+    max_half_spread_ticks: 20
+  toxicity_aware:
+    quote_size: 5
+    gamma: 0.06
+    kappa: 1.5
+    horizon_sec: 10.0
+    vol_ewma_alpha: 0.15
+    vpin_bucket_volume: 30
+    vpin_window_buckets: 12
+    ofi_ewma_alpha: 0.25
+    toxicity_threshold: 0.42
+    toxicity_spread_multiplier: 2.8
+    toxicity_size_scale_min: 0.2
+    min_half_spread_ticks: 1
+    max_half_spread_ticks: 25
+
+sensitivity_sets:
+  high_latency:
+    description: "3x order and cancel latency (15ms/12ms mean) testing stale-quote exposure."
+    overrides:
+      latency_model.order_latency_mean_ms: 15.0
+      latency_model.order_latency_std_ms: 6.0
+      latency_model.cancel_latency_mean_ms: 12.0
+      latency_model.cancel_latency_std_ms: 4.5
+  maker_rebate_taker_fee:
+    description: "Exchange fee schedule with -0.5 bps maker rebate and +1.5 bps taker fee."
+    overrides:
+      matching_and_fees.maker_fee_bps: -0.5
+      matching_and_fees.taker_fee_bps: 1.5
+  tight_risk_wide_tick:
+    description: "Tighter inventory cap (40 shares) and 2-cent tick size."
+    overrides:
+      market_structure.tick_size: 0.02
+      risk_limits.max_inventory: 40
+      risk_limits.max_order_size: 10
+      risk_limits.kill_switch_inventory: 45
+  deep_informed_horizon:
+    description: "Informed traders see fair value 5000ms ahead instead of 2000ms."
+    overrides:
+      price_and_flow_regimes.calm.informed_horizon_ms: 5000
+      price_and_flow_regimes.volatile.informed_horizon_ms: 5000
+      price_and_flow_regimes.toxic_heavy.informed_horizon_ms: 5000
+
+tournament:
+  protocol:
+    order_types: ["LIMIT", "MARKET", "CANCEL"]
+    time_in_force: ["GTC", "IOC"]
+    message_format: "MarketDataEvent / OrderAction dataclasses"
+    scoring: "3 pts 1st, 2 pts 2nd, 1 pt 3rd per match + tiebreak by mean PnL"
+  seeds: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009]
+  regimes: ["calm", "volatile", "toxic_heavy"]
