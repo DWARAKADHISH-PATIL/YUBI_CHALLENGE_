@@ -51,7 +51,8 @@ def _assert_result_invariants(
                 assert abs(tr.inventory) <= kill_switch_inventory
             elif first_kill_ts is not None and tr.timestamp_ms < first_kill_ts:
                 assert abs(tr.inventory) <= kill_switch_inventory
-        _ = max_inventory  # Pre-trade cap enforced at submission; kill_switch_inventory bounds async latency fills
+        if not killed and result.regime in ("calm", "no_informed"):
+            assert all(abs(tr.inventory) <= max_inventory for tr in traces)
 
         # 3. Exact PnL and inventory reconciliation.
         inv, cash, mtm = reconcile_pnl(fills, final_mark)
