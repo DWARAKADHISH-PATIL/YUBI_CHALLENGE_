@@ -43,3 +43,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 7. Initial Mark Price Initialized from Latent Fair Value (Found During Human Review)
 - **Flaw**: `_EpisodeState.__init__` initialized `last_known_mid_price` via `fair_process.fair_value_at(0)`, reading latent fair value into an observable state variable.
 - **Diagnosis & Fix**: Initialized `last_known_mid_price` from the public opening price `init_price_ticks * tick_size`, isolated diagnostic fair-value reads behind `_analysis_fair_value(..., analysis=True)`, and added `test_initial_mark_price_never_reads_fair_value`.
+
+### 8. Lookahead Test Cutoff Coverage Gap (Found During Human Review)
+- **Flaw**: `test_strict_no_lookahead_perturbation` only perturbed fair value beyond `t0 + informed_horizon + step`, leaving `(t0, t0 + horizon]` untested for non-informed regimes.
+- **Diagnosis & Fix**: Kept the original test intact and added `test_agent_decisions_invariant_to_future_fair_value_in_no_informed_regime` perturbing `FairValueProcess._grid` from `t0_ms + 1` onwards in `no_informed` and verifying identical `on_market_data`, `on_fill`, and `on_timer` decisions `<= t0_ms`.

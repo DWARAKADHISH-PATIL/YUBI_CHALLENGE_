@@ -290,3 +290,73 @@ def test_initial_mark_price_never_reads_fair_value(monkeypatch: pytest.MonkeyPat
     assert res.fills_by_agent["noop"] == []
 
 
+def test_agent_decisions_invariant_to_future_fair_value_in_no_informed_regime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify agent decisions at <= t0_ms are invariant to fair-value perturbations from t0_ms+1."""
+    cfg = load_config()
+    seed = int(cfg["splits_and_evaluation"]["test_seeds"][0])
+    fv_step = int(cfg["simulation_horizon"]["fair_value_step_ms"])
+    # Align t0_ms on a grid boundary so fair_value_at(t <= t0_ms) never reads index >= cutoff_idx.
+    t0_ms = (20_000 // fv_step) * fv_step
+
+    class DecisionSpy(ToxicityAwareAgent):
+        def __init__(self, agent_id: str, config: dict[str, Any]) -> None:
+            super().__init__(agent_id, config)
+            self.decisions_le_t0: list[tuple[str, int, tuple[OrderAction, ...]]] = []
+
+        def reset(self, seed_val: int, config: dict[str, Any]) -> None:
+            super().reset(seed_val, config)
+            self.decisions_le_t0.clear()
+
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            actions = super().on_market_data(event)
+            if event.timestamp_ms <= t0_ms:
+                self.decisions_le_t0.append(("MD", event.timestamp_ms, tuple(actions)))
+            return actions
+
+        def on_fill(self, event: FillEvent) -> list[OrderAction]:
+            actions = super().on_fill(event)
+            if event.timestamp_ms <= t0_ms:
+                self.decisions_le_t0.append(("FILL", event.timestamp_ms, tuple(actions)))
+            return actions
+
+        def on_timer(self, event: TimerEvent) -> list[OrderAction]:
+            actions = super().on_timer(event)
+            if event.timestamp_ms <= t0_ms:
+                self.decisions_le_t0.append(("TIMER", event.timestamp_ms, tuple(actions)))
+            return actions
+
+    spy_base = DecisionSpy("spy_no_inf", cfg)
+    res_base = SimulationEngine(cfg).run_episode([spy_base], seed=seed, regime="no_informed")
+
+    orig_from_config = FairValueProcess.from_config
+
+    def perturbed_from_config(
+        config: dict[str, Any],
+        regime: str,
+        rng: np.random.Generator,
+        max_informed_horizon_ms: int | None = None,
+    ) -> FairValueProcess:
+        proc = orig_from_config(config, regime, rng, max_informed_horizon_ms)
+        # Perturb immediately from t0_ms + 1 onwards (next grid node beyond t0_ms).
+        cutoff_idx = (t0_ms // proc.step_ms) + 1
+        for idx in range(cutoff_idx, len(proc._grid)):
+            proc._grid[idx] += 50.0
+        return proc
+
+    monkeypatch.setattr(
+        FairValueProcess,
+        "from_config",
+        classmethod(lambda cls, *a, **kw: perturbed_from_config(*a, **kw)),
+    )
+
+    spy_pert = DecisionSpy("spy_no_inf", cfg)
+    res_pert = SimulationEngine(cfg).run_episode([spy_pert], seed=seed, regime="no_informed")
+
+    assert spy_base.decisions_le_t0
+    assert spy_base.decisions_le_t0 == spy_pert.decisions_le_t0
+    assert res_base.fair_series[-1][1] != res_pert.fair_series[-1][1]
+
+
+
