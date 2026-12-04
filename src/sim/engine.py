@@ -75,6 +75,7 @@ class _EpisodeState:
         informed_trader: InformedTrader,
         lat_rng: np.random.Generator,
         tick_size: float,
+        initial_mid_price: float,
         depth_levels: int,
         episode_duration_ms: int,
         record_replay: bool,
@@ -108,7 +109,8 @@ class _EpisodeState:
         self.replay_frames: list[ReplayFrame] = []
 
         self.last_top_levels: tuple[tuple[BookLevel, ...], tuple[BookLevel, ...]] = ((), ())
-        self.last_known_mid_price: float = fair_process.fair_value_at(0)
+        # Public opening price; never read latent FairValueProcess for observable state.
+        self.last_known_mid_price: float = float(initial_mid_price)
 
     def next_seq(self) -> int:
         self.seq += 1
@@ -231,6 +233,7 @@ class SimulationEngine:
             informed_trader=informed_trader,
             lat_rng=np.random.default_rng(ss_lat),
             tick_size=tick_size,
+            initial_mid_price=init_price_ticks * tick_size,
             depth_levels=depth_levels,
             episode_duration_ms=episode_duration_ms,
             record_replay=record_replay,
@@ -711,6 +714,18 @@ class SimulationEngine:
             return fallback_price
         return state.last_known_mid_price
 
+    def _analysis_fair_value(
+        self,
+        state: _EpisodeState,
+        ts_ms: int,
+        *,
+        analysis: bool = True,
+    ) -> float:
+        """Read latent fair value solely for post-hoc diagnostics/series, never live trading."""
+        if not analysis:
+            raise ValueError("_analysis_fair_value requires analysis=True")
+        return state.fair_process.fair_value_at(ts_ms)
+
     def _record_series_point(self, state: _EpisodeState, ts_ms: int) -> None:
         """Record mid and latent fair-value time series for post-hoc analytics."""
         mid_ticks = state.book.mid_ticks()
@@ -718,7 +733,7 @@ class SimulationEngine:
             mid_price = mid_ticks * state.tick_size
             state.last_known_mid_price = mid_price
             state.mid_series.append((ts_ms, mid_price))
-        fv = state.fair_process.fair_value_at(ts_ms)
+        fv = self._analysis_fair_value(state, ts_ms, analysis=True)
         state.fair_series.append((ts_ms, fv))
 
     def _record_agent_trace(
@@ -731,7 +746,7 @@ class SimulationEngine:
         """Record agent inventory, PnL, and active quote diagnostics."""
         mid_ticks = state.book.mid_ticks()
         mid_price = mid_ticks * state.tick_size if mid_ticks is not None else None
-        fv = state.fair_process.fair_value_at(ts_ms)
+        fv = self._analysis_fair_value(state, ts_ms, analysis=True)
         mark = mid_price if mid_price is not None else state.last_known_mid_price
         mtm_pnl = agent.cash + agent.inventory * mark
 
@@ -834,7 +849,7 @@ class SimulationEngine:
         sensitivity: str | None,
     ) -> SimulationResult:
         """Assemble immutable-friendly SimulationResult summary for downstream metrics."""
-        end_fv = state.fair_process.fair_value_at(state.episode_duration_ms)
+        end_fv = self._analysis_fair_value(state, state.episode_duration_ms, analysis=True)
         end_mid = state.book.mid_ticks()
         final_mark = (
             end_mid * state.tick_size if end_mid is not None else state.last_known_mid_price

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+import inspect
 from typing import Any
 
 import numpy as np
 import pytest
 
+from src.agents.base import MarketMaker
 from src.agents.registry import create_agent, list_strategies
 from src.agents.toxicity_aware import ToxicityAwareAgent
 from src.risk.risk_manager import reconcile_pnl
@@ -259,4 +261,32 @@ def test_trade_events_conserve_taker_volume() -> None:
 
     # Verify agent on_fill was called exactly once per fill for that agent.
     assert recorded_fill_ids == [f.fill_id for f in res.fills_by_agent["tox_rec"]]
+
+
+def test_initial_mark_price_never_reads_fair_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prove no observable/init code path reads latent fair_value_at (only _analysis_fair_value)."""
+    cfg = load_config()
+    cfg["simulation_horizon"]["episode_duration_ms"] = 5
+    cfg["simulation_horizon"]["timer_interval_ms"] = 5
+    cfg["price_and_flow_regimes"]["no_informed"]["noise_arrival_rate_hz"] = 0.0
+    cfg["price_and_flow_regimes"]["no_informed"]["informed_arrival_rate_hz"] = 0.0
+
+    orig_fv = FairValueProcess.fair_value_at
+
+    def guarded_fv(self: FairValueProcess, t_ms: int) -> float:
+        caller = inspect.stack()[1].function
+        if caller != "_analysis_fair_value":
+            raise AssertionError(f"Non-analysis caller accessed fair_value_at: {caller}")
+        return orig_fv(self, t_ms)
+
+    monkeypatch.setattr(FairValueProcess, "fair_value_at", guarded_fv)
+
+    class NoOpAgent(MarketMaker):
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            return []
+
+    res = SimulationEngine(cfg).run_episode([NoOpAgent("noop", cfg)], seed=42, regime="no_informed")
+    assert res.total_events >= 1
+    assert res.fills_by_agent["noop"] == []
+
 

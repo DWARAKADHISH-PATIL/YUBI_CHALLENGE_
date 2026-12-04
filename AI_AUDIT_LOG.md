@@ -39,3 +39,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 - **Flaw**: `SimulationEngine._maybe_emit_market_update` and `_broadcast_market_data` used `fills[-1]` to populate `last_trade_size` and `last_trade_price_ticks`, dropping earlier executions in multi-level sweeps, and `_execute_exogenous_actions` emitted once per batch instead of once per order.
 - **Impact**: `ToxicityAwareAgent._update_vpin` undercounted traded volume on sweeps and could see mixed aggressor sides across batched exogenous actions.
 - **Diagnosis & Fix**: Added `fill_ledger` to `LimitOrderBook`, parameterized `matching_and_fees.trade_event_granularity: per_taker_fill` in `assumptions.yaml`, updated `_execute_exogenous_actions` to emit per incoming order, and updated `_maybe_emit_market_update` / `_broadcast_market_data` to emit one `TRADE` `MarketDataEvent` per taker fill (`is_maker == False`) in fill order while preserving single-delivery `on_fill` semantics. Added `test_trade_events_conserve_taker_volume`.
+
+### 7. Initial Mark Price Initialized from Latent Fair Value (Found During Human Review)
+- **Flaw**: `_EpisodeState.__init__` initialized `last_known_mid_price` via `fair_process.fair_value_at(0)`, reading latent fair value into an observable state variable.
+- **Diagnosis & Fix**: Initialized `last_known_mid_price` from the public opening price `init_price_ticks * tick_size`, isolated diagnostic fair-value reads behind `_analysis_fair_value(..., analysis=True)`, and added `test_initial_mark_price_never_reads_fair_value`.
