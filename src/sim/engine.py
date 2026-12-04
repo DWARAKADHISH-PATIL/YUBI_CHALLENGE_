@@ -145,6 +145,10 @@ class SimulationEngine:
         self._cancel_lat_std = float(lat_cfg["cancel_latency_std_ms"])
         self._min_latency_ms = int(lat_cfg["min_latency_ms"])
         self._max_latency_ms = int(lat_cfg["max_latency_ms"])
+        fee_cfg = config.get("matching_and_fees", {})
+        self._trade_event_granularity = str(
+            fee_cfg.get("trade_event_granularity", "per_taker_fill")
+        )
 
     def _sample_latency_ms(self, rng: np.random.Generator, is_cancel: bool) -> int:
         """Sample a causal lognormal gateway latency in integer milliseconds."""
@@ -423,11 +427,10 @@ class SimulationEngine:
         actions: list[OrderAction],
         side_id_fn: Callable[[Side], str] | None = None,
     ) -> None:
-        """Apply NoiseTrader or InformedTrader actions directly onto the LOB."""
-        all_fills: list[Fill] = []
-        mutated = False
-
+        """Apply NoiseTrader or InformedTrader actions onto the LOB, emitting per action."""
         for action in actions:
+            fills: list[Fill] = []
+            mutated = False
             if isinstance(action, CancelOrder):
                 if state.book.cancel_order(action.order_id) is not None:
                     mutated = True
@@ -449,16 +452,15 @@ class SimulationEngine:
                 )
                 fills = state.book.submit_order(order)
                 if fills:
-                    all_fills.extend(fills)
                     mutated = True
                 elif action.order_type == "LIMIT" and action.tif == "GTC":
                     mutated = True
 
-        if all_fills:
-            self._process_fills(state, ts_ms, all_fills)
+            if fills:
+                self._process_fills(state, ts_ms, fills)
 
-        if mutated:
-            self._maybe_emit_market_update(state, ts_ms, all_fills)
+            if mutated:
+                self._maybe_emit_market_update(state, ts_ms, fills)
 
     def _handle_agent_action(
         self,
@@ -617,7 +619,7 @@ class SimulationEngine:
         ts_ms: int,
         fills: list[Fill],
     ) -> None:
-        """Emit public MarketDataEvent when fills occur or visible top-N depth changes."""
+        """Emit public MarketDataEvent(s) on fills or non-trade top-N depth changes."""
         current_levels = state.book.top_levels(state.depth_levels)
         levels_changed = current_levels != state.last_top_levels
 
@@ -625,9 +627,28 @@ class SimulationEngine:
             return
 
         state.last_top_levels = current_levels
-        event_type: MarketEventType = "TRADE" if fills else "BOOK_UPDATE"
         self._record_series_point(state, ts_ms)
-        self._broadcast_market_data(state, ts_ms, event_type, fills)
+
+        if fills:
+            # Trade-off (`trade_event_granularity: per_taker_fill`): LimitOrderBook.submit_order
+            # executes the full incoming order atomically before returning fills, so intermediate
+            # intra-sweep depth snapshots are unavailable; each emitted TRADE event carries that
+            # specific taker fill's price/size/side alongside the post-order top-of-book depth.
+            taker_fills = [f for f in fills if not f.is_maker]
+            if self._trade_event_granularity == "per_taker_fill" and taker_fills:
+                for tf in taker_fills:
+                    self._broadcast_market_data(state, ts_ms, "TRADE", fills, trade_fill=tf)
+                return
+            self._broadcast_market_data(
+                state,
+                ts_ms,
+                "TRADE",
+                fills,
+                trade_fill=taker_fills[-1] if taker_fills else fills[-1],
+            )
+            return
+
+        self._broadcast_market_data(state, ts_ms, "BOOK_UPDATE", [])
 
     def _broadcast_market_data(
         self,
@@ -635,12 +656,18 @@ class SimulationEngine:
         ts_ms: int,
         event_type: MarketEventType,
         fills: list[Fill],
+        trade_fill: Fill | None = None,
     ) -> None:
         """Send strictly causal MarketDataEvent to every MarketMaker and optionally record replay."""
         bids, asks = state.last_top_levels
-        last_trade_ticks = fills[-1].price_ticks if fills else state.book.last_trade_price_ticks
-        last_trade_size = fills[-1].size if fills else state.book.last_trade_size
-        last_trade_side = state.book.last_trade_side
+        if trade_fill is not None:
+            last_trade_ticks: int | None = trade_fill.price_ticks
+            last_trade_size: int | None = trade_fill.size
+            last_trade_side: Side | None = trade_fill.side
+        else:
+            last_trade_ticks = fills[-1].price_ticks if fills else state.book.last_trade_price_ticks
+            last_trade_size = fills[-1].size if fills else state.book.last_trade_size
+            last_trade_side = state.book.last_trade_side
 
         ev = MarketDataEvent(
             seq=state.next_seq(),
@@ -656,7 +683,7 @@ class SimulationEngine:
         )
 
         if state.record_replay:
-            self._append_replay_frame(state, ev, fills)
+            self._append_replay_frame(state, ev, fills, trade_fill=trade_fill)
 
         for agent in state.agents:
             if agent.agent_id in state.killed_agents:
@@ -740,6 +767,7 @@ class SimulationEngine:
         state: _EpisodeState,
         ev: MarketDataEvent,
         fills: list[Fill],
+        trade_fill: Fill | None = None,
     ) -> None:
         """Capture an order-book and primary-agent snapshot frame for UI replay."""
         primary = state.agents[0]
@@ -758,12 +786,12 @@ class SimulationEngine:
         agent_pnl = primary.cash + primary.inventory * mark
 
         last_trade: dict[str, Any] | None = None
-        if fills:
-            f = fills[-1]
+        rep_fill = trade_fill if trade_fill is not None else (fills[-1] if fills else None)
+        if rep_fill is not None:
             last_trade = {
-                "price_ticks": f.price_ticks,
-                "price": f.price,
-                "size": f.size,
+                "price_ticks": rep_fill.price_ticks,
+                "price": rep_fill.price,
+                "size": rep_fill.size,
                 "side": ev.last_trade_side,
             }
 
@@ -842,6 +870,7 @@ class SimulationEngine:
                 "tick_size": state.tick_size,
                 "episode_duration_ms": state.episode_duration_ms,
                 "stp_events": state.book.stp_events,
+                "book_fill_ledger": list(state.book.fill_ledger),
                 "final_fair_value": end_fv,
                 "final_mark_price": final_mark,
                 "final_summary": final_summary,

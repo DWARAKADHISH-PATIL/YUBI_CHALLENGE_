@@ -222,3 +222,41 @@ def test_strict_no_lookahead_and_future_perturbation_invariance(
     ]
     # Sanity check: the future perturbation actually changed the post-cutoff fair value!
     assert res_base.fair_series[-1][1] != res_pert.fair_series[-1][1]
+
+
+def test_trade_events_conserve_taker_volume() -> None:
+    """Verify per-taker-fill TRADE events conserve volume and preserve aggressor sides."""
+    cfg = load_config()
+    inner = ToxicityAwareAgent("tox_rec", cfg)
+    recorded_trades: list[MarketDataEvent] = []
+    recorded_fill_ids: list[str] = []
+
+    class RecordingAgent(ToxicityAwareAgent):
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            if event.event_type == "TRADE":
+                recorded_trades.append(event)
+            return super().on_market_data(event)
+
+        def on_fill(self, event: FillEvent) -> list[OrderAction]:
+            recorded_fill_ids.append(event.fill.fill_id)
+            return super().on_fill(event)
+
+    _ = inner
+    agent = RecordingAgent("tox_rec", cfg)
+    res = SimulationEngine(cfg).run_episode([agent], seed=1000, regime="toxic_heavy")
+
+    ledger = res.extra["book_fill_ledger"]
+    taker_fills = [f for f in ledger if not f.is_maker]
+    assert len(taker_fills) > 0
+    assert len(recorded_trades) == len(taker_fills)
+    assert sum(ev.last_trade_size or 0 for ev in recorded_trades) == sum(
+        f.size for f in taker_fills
+    )
+    for ev, tf in zip(recorded_trades, taker_fills, strict=True):
+        assert ev.last_trade_side == tf.side
+        assert ev.last_trade_size == tf.size
+        assert ev.last_trade_price_ticks == tf.price_ticks
+
+    # Verify agent on_fill was called exactly once per fill for that agent.
+    assert recorded_fill_ids == [f.fill_id for f in res.fills_by_agent["tox_rec"]]
+

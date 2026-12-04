@@ -113,6 +113,10 @@ matching_and_fees:
     value: true
     unit: "boolean"
     rationale: "Resting limit orders fill in FIFO queue order when crossed by incoming marketable flow."
+  trade_event_granularity:
+    value: "per_taker_fill"
+    unit: "mode"
+    rationale: "Emit one TRADE MarketDataEvent per taker execution in fill order using post-order top-of-book depth; avoids intra-sweep snapshot overhead while preserving exact volume and aggressor side for VPIN."
   maker_fee_bps:
     value: 0.0
     unit: "bps"
