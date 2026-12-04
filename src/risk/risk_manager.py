@@ -68,6 +68,22 @@ class RiskManager:
         """Return whether the kill switch has been triggered for agent_id."""
         return agent_id in self._killed_agents
 
+    def record_arrival_rejection(
+        self,
+        agent_id: str,
+        rule: str,
+        detail: str,
+        timestamp_ms: int,
+    ) -> RiskViolation:
+        """Log and record a PlaceOrder dropped at matching-engine arrival (halt/kill)."""
+        return self._record_violation(
+            timestamp_ms=timestamp_ms,
+            agent_id=agent_id,
+            rule=rule,
+            action_taken="REJECTED",
+            detail=detail,
+        )
+
     def violations(self, agent_id: str | None = None) -> list[RiskViolation]:
         """Return recorded risk violations, optionally filtered by agent_id."""
         if agent_id is None:

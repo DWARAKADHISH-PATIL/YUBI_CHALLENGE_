@@ -47,3 +47,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 8. Lookahead Test Cutoff Coverage Gap (Found During Human Review)
 - **Flaw**: `test_strict_no_lookahead_perturbation` only perturbed fair value beyond `t0 + informed_horizon + step`, leaving `(t0, t0 + horizon]` untested for non-informed regimes.
 - **Diagnosis & Fix**: Kept the original test intact and added `test_agent_decisions_invariant_to_future_fair_value_in_no_informed_regime` perturbing `FairValueProcess._grid` from `t0_ms + 1` onwards in `no_informed` and verifying identical `on_market_data`, `on_fill`, and `on_timer` decisions `<= t0_ms`.
+
+### 9. Silent Drops on Halted / Killed Arrival in `_handle_agent_action` (Found During Human Review)
+- **Flaw**: `SimulationEngine._handle_agent_action` silently returned when a delayed `PlaceOrder` arrived while `state.halted` or `agent_id in state.killed_agents`.
+- **Diagnosis & Fix**: Added `RiskManager.record_arrival_rejection(...)` and recorded `RiskViolation` entries with `rule="MARKET_HALTED"` or `rule="KILL_SWITCH_ARRIVAL"` (`action_taken="REJECTED"`) before dropping the order. Added `test_halted_and_killed_arrival_drops_record_risk_violations`.

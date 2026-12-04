@@ -8,11 +8,21 @@ from typing import Any
 import numpy as np
 import pytest
 
+from src.agents.base import MarketMaker
 from src.agents.registry import create_agent, list_strategies
 from src.metrics.analytics import compute_episode_metrics
+from src.risk.risk_manager import RiskManager
 from src.sim.config import load_config
-from src.sim.engine import SimulationEngine
-from src.sim.models import BookLevel, CancelAll, MarketDataEvent, Order, PlaceOrder
+from src.sim.engine import SimulationEngine, _EpisodeState
+from src.sim.models import (
+    BookLevel,
+    CancelAll,
+    MarketDataEvent,
+    Order,
+    OrderAction,
+    PlaceOrder,
+    TimerEvent,
+)
 from src.sim.order_book import LimitOrderBook
 from src.sim.order_flow import InformedTrader, NoiseTrader
 from src.sim.price_process import FairValueProcess
@@ -202,3 +212,74 @@ def test_duplicate_timestamps_and_unknown_cancels() -> None:
     agent = create_agent("naive_mid", config=cfg)
     agent.reset(1, cfg)
     assert isinstance(CancelAll(), CancelAll)
+
+
+def test_halted_and_killed_arrival_drops_record_risk_violations() -> None:
+    """Confirm PlaceOrders arriving during a halt or post-kill record exact RiskViolations."""
+    halt_start, halt_end = 1000, 3000
+    cfg = _short_cfg(episode_duration_ms=4000, halt_windows_ms=[[halt_start, halt_end]])
+    cfg["simulation_horizon"]["timer_interval_ms"] = 200
+    # Use deterministic 5ms latency so orders sent on timer at t>=1000 arrive inside halt.
+    cfg["latency_model"]["order_latency_mean_ms"] = 5.0
+    cfg["latency_model"]["order_latency_std_ms"] = 0.0
+
+    class RogueHaltAgent(MarketMaker):
+        def __init__(self, agent_id: str, config: dict[str, Any]) -> None:
+            super().__init__(agent_id, config)
+            self.sent_during_halt = 0
+
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            return []
+
+        def on_timer(self, event: TimerEvent) -> list[OrderAction]:
+            if halt_start <= event.timestamp_ms < halt_end - 50:
+                self.sent_during_halt += 1
+                return [PlaceOrder(side="BUY", price_ticks=9995, size=1, order_type="LIMIT")]
+            return []
+
+    agent = RogueHaltAgent("rogue", cfg)
+    res = SimulationEngine(cfg).run_episode([agent], seed=100, regime="calm")
+    halt_viols = [v for v in res.violations_by_agent["rogue"] if v.rule == "MARKET_HALTED"]
+    assert agent.sent_during_halt > 0
+    assert len(halt_viols) == agent.sent_during_halt
+    assert all(v.action_taken == "REJECTED" for v in halt_viols)
+    assert all(halt_start <= v.timestamp_ms < halt_end for v in halt_viols)
+
+    # Also test KILL_SWITCH_ARRIVAL for a PlaceOrder arriving after kill switch triggers.
+    cfg_kill = _short_cfg(episode_duration_ms=1000)
+    rm = RiskManager(cfg_kill)
+    eng = SimulationEngine(cfg_kill, risk_manager=rm)
+
+    class DummyAgent(MarketMaker):
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            return []
+
+    ss = np.random.SeedSequence(1).spawn(4)
+    st = _EpisodeState(
+        agents=[DummyAgent("k_ag", cfg_kill)],
+        book=LimitOrderBook(0.01),
+        fair_process=FairValueProcess.from_config(cfg_kill, "calm", np.random.default_rng(ss[0])),
+        noise_trader=NoiseTrader(
+            cfg_kill["price_and_flow_regimes"]["calm"], 0.01, np.random.default_rng(ss[1])
+        ),
+        informed_trader=InformedTrader(
+            cfg_kill["price_and_flow_regimes"]["calm"], 0.01, np.random.default_rng(ss[2])
+        ),
+        lat_rng=np.random.default_rng(ss[3]),
+        tick_size=0.01,
+        initial_mid_price=100.0,
+        depth_levels=5,
+        episode_duration_ms=1000,
+        record_replay=False,
+    )
+    st.killed_agents.add("k_ag")
+    eng._handle_agent_action(
+        st,
+        ts_ms=50,
+        agent_id="k_ag",
+        action=PlaceOrder(side="BUY", price_ticks=9995, size=1, order_type="LIMIT"),
+    )
+    kill_viols = [v for v in st.violations_by_agent["k_ag"] if v.rule == "KILL_SWITCH_ARRIVAL"]
+    assert len(kill_viols) == 1
+    assert kill_viols[0].action_taken == "REJECTED"
+

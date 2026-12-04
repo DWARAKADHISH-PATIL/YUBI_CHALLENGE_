@@ -485,7 +485,29 @@ class SimulationEngine:
             if state.book.cancel_all(agent_id, side=action.side):
                 mutated = True
         elif isinstance(action, PlaceOrder):
-            if state.halted or agent_id in state.killed_agents:
+            if agent_id in state.killed_agents or state.halted:
+                rule = "KILL_SWITCH_ARRIVAL" if agent_id in state.killed_agents else "MARKET_HALTED"
+                reason = "agent killed" if rule == "KILL_SWITCH_ARRIVAL" else "market halted"
+                detail = (
+                    f"PlaceOrder({action.side}, {action.price_ticks}, {action.size}) "
+                    f"rejected on arrival: {reason}"
+                )
+                if hasattr(self.risk_manager, "record_arrival_rejection"):
+                    violation = self.risk_manager.record_arrival_rejection(
+                        agent_id=agent_id,
+                        rule=rule,
+                        detail=detail,
+                        timestamp_ms=ts_ms,
+                    )
+                else:
+                    violation = RiskViolation(
+                        timestamp_ms=ts_ms,
+                        agent_id=agent_id,
+                        rule=rule,
+                        action_taken="REJECTED",
+                        detail=detail,
+                    )
+                state.violations_by_agent[agent_id].append(violation)
                 return
             order = Order(
                 order_id=state.next_order_id(agent_id),
