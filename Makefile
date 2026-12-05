@@ -15,6 +15,7 @@ tournament:
 	$(PYTHON) -m src.cli tournament --output-dir $(OUTPUT_DIR)
 
 test:
+	$(PYTHON) -m pip install -q -r requirements-dev.txt
 	$(PYTHON) -m pytest
 
 lint:

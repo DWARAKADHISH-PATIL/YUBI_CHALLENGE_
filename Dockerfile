@@ -10,10 +10,10 @@ WORKDIR /app
 # Install make for one-command `make run` / `make test` / `make bench` inside Docker
 RUN apt-get update && apt-get install -y --no-install-recommends make && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt ./
+COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY assumptions.yaml Makefile pyproject.toml README.md SUBMISSION.md AI_AUDIT_LOG.md ./
+COPY assumptions.yaml Makefile pyproject.toml README.md SUBMISSION.md AI_AUDIT_LOG.md CHANGELOG.md ./
 COPY src ./src
 COPY tests ./tests
 COPY notebooks ./notebooks

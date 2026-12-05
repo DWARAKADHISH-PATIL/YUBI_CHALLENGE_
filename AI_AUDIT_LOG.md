@@ -55,3 +55,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 10. Order-Sensitive Batch Cancel vs. Place Rejection (`src/risk/risk_manager.py`) (Found During Human Review)
 - **Flaw**: `RiskManager.filter_actions` evaluated `actions` in raw list order, rejecting a `PlaceOrder` listed before a `CancelOrder` in the same batch that would have removed the conflicting resting order.
 - **Diagnosis & Fix**: Partitioned `actions` into cancels (`CancelOrder`, `CancelAll`) followed by `PlaceOrder`s (preserving relative placement order) after the kill-switch check, and added `test_place_before_cancel_in_same_batch_accepted`.
+
+### 11. Runtime vs. Dev Dependency Split & Pin Verification (Found During Human Review)
+- **Flaw**: `requirements.txt` bundled all 71 dev, test, and notebook packages (`ruff`, `mypy`, `pytest`, `hypothesis`, `jupyter`/`nbconvert`, `debugpy`) into the production Docker image, and `data/` lacked `.gitkeep`.
+- **Diagnosis & Fix**: Verified all 71 exact `==` pins resolve via `pip install --dry-run` in a clean Python 3.14 virtualenv, split `requirements.txt` (runtime: `numpy==2.5.5`, `pyyaml==6.0.4`) from `requirements-dev.txt` (all dev/test/notebook exact pins), updated `Makefile` `test` target to install `requirements-dev.txt`, added `data/.gitkeep`, and documented in `CHANGELOG.md`.
