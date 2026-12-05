@@ -10,6 +10,9 @@ __pycache__/
 dist/
 build/
 .ipynb_checkpoints/
-outputs/
+outputs/*
+!outputs/summary.json
+!outputs/tournament.json
+!outputs/calibration.json
 tmp_vendor/
 node_modules/

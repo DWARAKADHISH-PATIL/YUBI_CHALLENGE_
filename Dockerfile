@@ -19,9 +19,9 @@ COPY tests ./tests
 COPY notebooks ./notebooks
 COPY data ./data
 COPY ui ./ui
-
-RUN mkdir -p /app/outputs
+COPY outputs/summary.json outputs/tournament.json outputs/calibration.json ./outputs/
+COPY outputs/summary.json outputs/tournament.json outputs/calibration.json /app/.reference/
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python -m src.cli run --output-dir outputs --quick && python -m src.cli ui --host 0.0.0.0 --port 8000 --output-dir outputs"]
+CMD ["sh", "-c", "make run && make verify REF_DIR=/app/.reference && make ui"]

@@ -125,6 +125,21 @@ def test_run_does_not_change_threshold(
     assert not (tmp_path / "calibration.json").exists()
 
 
+def test_compare_json_trees_tolerance_and_mismatch() -> None:
+    """Verify deterministic JSON tree comparison catches mismatches outside 1e-9."""
+    from src.cli import _compare_json_trees
+
+    a = {"x": 1.0, "nested": {"y": 2.5}, "last_updated": "t1"}
+    b = {"x": 1.0 + 1e-11, "nested": {"y": 2.5}, "last_updated": "t2"}
+    assert _compare_json_trees(a, b, tol=1e-9) == []
+
+    c = {"x": 1.0 + 1e-5, "nested": {"y": 2.5}}
+    mismatches = _compare_json_trees(a, c, tol=1e-9)
+    assert len(mismatches) == 1
+    assert "x" in mismatches[0]
+
+
+
 
 def test_quick_benchmark_end_to_end(tmp_path: Path) -> None:
     """Verify quick benchmark produces all required schema-valid output files."""

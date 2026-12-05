@@ -1,0 +1,342 @@
+{
+  "last_updated": "2026-12-05T03:32:08.611093Z",
+  "best_threshold": 0.25,
+  "selection_criterion": "0.6*z(mean_pnl) + 0.4*z(mean_sharpe) across train_seeds",
+  "train_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "regimes": [
+    "calm",
+    "volatile",
+    "toxic_heavy"
+  ],
+  "candidate_thresholds": [
+    0.25,
+    0.32,
+    0.38,
+    0.42,
+    0.48,
+    0.55,
+    0.65
+  ],
+  "sweep_results": [
+    {
+      "threshold": 0.25,
+      "mean_pnl": 39.589500000000015,
+      "mean_sharpe": 1.8416719019430332,
+      "toxic_volatile_mean_pnl": 55.19300000000002,
+      "toxic_volatile_mean_sharpe": 2.0911959773852957,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 8.382500000000013,
+          "mean_sharpe": 1.342623751058507,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 83.71150000000007,
+          "mean_sharpe": 2.8413883996059304,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": 26.674499999999966,
+          "mean_sharpe": 1.3410035551646609,
+          "kill_switch_count": 0
+        }
+      },
+      "score": 1.255189849494223
+    },
+    {
+      "threshold": 0.32,
+      "mean_pnl": 37.12975000000003,
+      "mean_sharpe": 1.6798672334784712,
+      "toxic_volatile_mean_pnl": 51.58437499999995,
+      "toxic_volatile_mean_sharpe": 1.743124251848545,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 8.220500000000156,
+          "mean_sharpe": 1.5533531967383243,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 76.17075000000018,
+          "mean_sharpe": 2.227496417961725,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": 26.997999999999728,
+          "mean_sharpe": 1.2587520857353651,
+          "kill_switch_count": 0
+        }
+      },
+      "score": 0.9922819769317432
+    },
+    {
+      "threshold": 0.38,
+      "mean_pnl": 33.06116666666666,
+      "mean_sharpe": 1.5558260401693464,
+      "toxic_volatile_mean_pnl": 46.29837499999998,
+      "toxic_volatile_mean_sharpe": 1.6316511547904333,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 6.586750000000021,
+          "mean_sharpe": 1.4041758109271716,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 74.98199999999994,
+          "mean_sharpe": 2.4013509540458657,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": 17.61475000000001,
+          "mean_sharpe": 0.8619513555350016,
+          "kill_switch_count": 0
+        }
+      },
+      "score": 0.6804185050844387
+    },
+    {
+      "threshold": 0.42,
+      "mean_pnl": 25.598916666666803,
+      "mean_sharpe": 1.2319406050999768,
+      "toxic_volatile_mean_pnl": 35.99650000000018,
+      "toxic_volatile_mean_sharpe": 1.2602203076784986,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 4.803750000000045,
+          "mean_sharpe": 1.1753811999429342,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 59.86025000000004,
+          "mean_sharpe": 2.0114209277982726,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": 12.132750000000337,
+          "mean_sharpe": 0.5090196875587243,
+          "kill_switch_count": 0
+        }
+      },
+      "score": 0.025866065159943094
+    },
+    {
+      "threshold": 0.48,
+      "mean_pnl": 21.366916666666732,
+      "mean_sharpe": 1.2088958119505189,
+      "toxic_volatile_mean_pnl": 29.65862500000012,
+      "toxic_volatile_mean_sharpe": 1.1527643749570449,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 4.783499999999965,
+          "mean_sharpe": 1.3211586859374664,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 49.36849999999998,
+          "mean_sharpe": 1.809330901893722,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": 9.948750000000253,
+          "mean_sharpe": 0.49619784802036715,
+          "kill_switch_count": 0
+        }
+      },
+      "score": -0.2077421222548379
+    },
+    {
+      "threshold": 0.55,
+      "mean_pnl": 11.468416666666764,
+      "mean_sharpe": 0.7447905256428444,
+      "toxic_volatile_mean_pnl": 15.80712500000016,
+      "toxic_volatile_mean_sharpe": 0.7429445367194846,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 2.7909999999999697,
+          "mean_sharpe": 0.7484825034895637,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 35.22499999999987,
+          "mean_sharpe": 1.4580085964771465,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": -3.6107499999995527,
+          "mean_sharpe": 0.027880476961822675,
+          "kill_switch_count": 0
+        }
+      },
+      "score": -1.1055252482954385
+    },
+    {
+      "threshold": 0.65,
+      "mean_pnl": 5.88925000000029,
+      "mean_sharpe": 0.4494193088027176,
+      "toxic_volatile_mean_pnl": 7.945500000000382,
+      "toxic_volatile_mean_sharpe": 0.37981883466889144,
+      "kill_switch_count": 0,
+      "by_regime": {
+        "calm": {
+          "mean_pnl": 1.7767500000001057,
+          "mean_sharpe": 0.5886202570703698,
+          "kill_switch_count": 0
+        },
+        "volatile": {
+          "mean_pnl": 26.531750000000432,
+          "mean_sharpe": 1.0199894234700808,
+          "kill_switch_count": 0
+        },
+        "toxic_heavy": {
+          "mean_pnl": -10.640749999999661,
+          "mean_sharpe": -0.26035175413229794,
+          "kill_switch_count": 0
+        }
+      },
+      "score": -1.640489026120072
+    }
+  ],
+  "train_calibration": {
+    "bin_edges": [
+      0.0,
+      0.1,
+      0.2,
+      0.30000000000000004,
+      0.4,
+      0.5,
+      0.6000000000000001,
+      0.7000000000000001,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "mean_pred": [
+      0.028597097167755988,
+      0.15511724701772814,
+      0.26332572747624766,
+      0.36744755009229463,
+      0.457539447066415,
+      0.5499561668060635,
+      0.6432156837737651,
+      0.7299587287322522,
+      0.8405165694849549,
+      0.9444368071069368
+    ],
+    "empirical_rate": [
+      0.022222222222222223,
+      0.0,
+      0.02127659574468085,
+      0.18408736349453977,
+      0.23853211009174313,
+      0.26209154015463626,
+      0.26709334998438966,
+      0.25035697287006187,
+      0.143646408839779,
+      0.34782608695652173
+    ],
+    "count": [
+      45,
+      51,
+      188,
+      2564,
+      12862,
+      17719,
+      12812,
+      2101,
+      181,
+      46
+    ],
+    "horizon_ms": 1000,
+    "diagnostic_bin_threshold": 0.23499999999999943,
+    "n_samples": 48569,
+    "brier_score": 0.28207924473644264,
+    "ece": 0.2969277628478481,
+    "pearson_r": 0.04350787123451516
+  },
+  "best_train_episode_count": 60,
+  "split_info": {
+    "train_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "test_seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012,
+      1013,
+      1014,
+      1015,
+      1016,
+      1017,
+      1018,
+      1019,
+      1020,
+      1021,
+      1022,
+      1023,
+      1024
+    ],
+    "n_train_seeds": 20,
+    "n_test_seeds": 25,
+    "disjoint": true,
+    "regimes": [
+      "calm",
+      "volatile",
+      "toxic_heavy"
+    ]
+  }
+}

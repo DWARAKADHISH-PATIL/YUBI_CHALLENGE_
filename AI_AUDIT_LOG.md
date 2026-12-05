@@ -67,3 +67,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 13. `run --quick` Recalibration Drift & Diagnostic Threshold Naming (Found During Human Review)
 - **Flaw**: `run --quick` re-ran `calibrate_toxicity_threshold` on a reduced grid `[0.32..0.55]` without `0.25`, selecting `0.32` and overwriting `outputs/calibration.json`; additionally `compute_toxicity_calibration` named its 75th-percentile move cutoff `"threshold"`.
 - **Diagnosis & Fix**: Updated `run_benchmark` (`run` and `bench`) to read `toxicity_threshold` strictly from `assumptions.yaml` without recalibrating or writing `calibration.json` (only `src.cli calibrate` / `make calibrate` calibrates and updates `assumptions.yaml`), kept `--quick` on the same threshold and grid with fewer seeds, printed `threshold=0.25 source=assumptions.yaml` on the first output line, renamed `diagnostic_bin_threshold` in `analytics.py`, and added `test_run_does_not_change_threshold`.
+
+### 14. Container Output Parity & `make verify` Determinism Gate (Found During Human Review)
+- **Flaw**: `Dockerfile` CMD ran `run --quick` without verifying deterministic parity against committed benchmark results.
+- **Diagnosis & Fix**: Tracked `outputs/summary.json`, `outputs/tournament.json`, and `outputs/calibration.json` in git, added `src.cli verify` and `make verify` (running `bench` into a temp directory and comparing every deterministic key in `summary.json` and `tournament.json` within `1e-9`), and updated `Dockerfile` CMD to `make run && make verify REF_DIR=/app/.reference && make ui`.

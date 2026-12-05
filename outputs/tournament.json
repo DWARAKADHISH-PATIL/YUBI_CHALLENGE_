@@ -1,0 +1,2441 @@
+{
+  "last_updated": "2026-12-05T03:32:57.319716Z",
+  "config_hash": "062094026222",
+  "protocol": {
+    "order_types": [
+      "LIMIT",
+      "MARKET",
+      "CANCEL"
+    ],
+    "time_in_force": [
+      "GTC",
+      "IOC"
+    ],
+    "message_format": "MarketDataEvent / OrderAction dataclasses",
+    "scoring": "3 pts 1st, 2 pts 2nd, 1 pt 3rd per match + tiebreak by mean PnL"
+  },
+  "strategies": [
+    "naive_mid",
+    "fixed_spread",
+    "inventory_skew",
+    "avellaneda_stoikov",
+    "toxicity_aware"
+  ],
+  "seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+  ],
+  "regimes": [
+    "calm",
+    "volatile",
+    "toxic_heavy"
+  ],
+  "n_matches": 30,
+  "leaderboard": [
+    {
+      "strategy": "toxicity_aware",
+      "agent_id": "mm_toxicity_aware",
+      "points": 77,
+      "matches": 30,
+      "wins": 22,
+      "podiums": 29,
+      "total_pnl": -59.054999999999126,
+      "mean_pnl": -1.9684999999999708,
+      "std_pnl": 3.673702010985248,
+      "mean_sharpe": -0.5204358138569743,
+      "mean_max_drawdown": 3.669499999999964,
+      "mean_volume": 24.1,
+      "kill_switch_count": 0,
+      "h2h_record": {
+        "naive_mid": "30-0-0",
+        "fixed_spread": "22-8-0",
+        "inventory_skew": "28-2-0",
+        "avellaneda_stoikov": "27-3-0"
+      },
+      "rank": 1
+    },
+    {
+      "strategy": "avellaneda_stoikov",
+      "agent_id": "mm_avellaneda_stoikov",
+      "points": 45,
+      "matches": 30,
+      "wins": 1,
+      "podiums": 27,
+      "total_pnl": -645.3149999999929,
+      "mean_pnl": -21.510499999999762,
+      "std_pnl": 17.97658742450943,
+      "mean_sharpe": -3.281728972111105,
+      "mean_max_drawdown": 22.90983333333306,
+      "mean_volume": 451.8666666666667,
+      "kill_switch_count": 0,
+      "h2h_record": {
+        "naive_mid": "30-0-0",
+        "fixed_spread": "20-10-0",
+        "inventory_skew": "22-8-0",
+        "toxicity_aware": "3-27-0"
+      },
+      "rank": 2
+    },
+    {
+      "strategy": "fixed_spread",
+      "agent_id": "mm_fixed_spread",
+      "points": 32,
+      "matches": 30,
+      "wins": 7,
+      "podiums": 15,
+      "total_pnl": -1114.5700000000088,
+      "mean_pnl": -37.15233333333363,
+      "std_pnl": 43.06138358711733,
+      "mean_sharpe": -1.1656732970801948,
+      "mean_max_drawdown": 50.908500000000494,
+      "mean_volume": 408.3,
+      "kill_switch_count": 4,
+      "h2h_record": {
+        "naive_mid": "28-2-0",
+        "inventory_skew": "14-16-0",
+        "avellaneda_stoikov": "10-20-0",
+        "toxicity_aware": "8-22-0"
+      },
+      "rank": 3
+    },
+    {
+      "strategy": "inventory_skew",
+      "agent_id": "mm_inventory_skew",
+      "points": 26,
+      "matches": 30,
+      "wins": 0,
+      "podiums": 19,
+      "total_pnl": -775.5399999999978,
+      "mean_pnl": -25.851333333333265,
+      "std_pnl": 20.900742683278995,
+      "mean_sharpe": -3.627719840927723,
+      "mean_max_drawdown": 27.193833333333217,
+      "mean_volume": 498.6333333333333,
+      "kill_switch_count": 0,
+      "h2h_record": {
+        "naive_mid": "30-0-0",
+        "fixed_spread": "16-14-0",
+        "avellaneda_stoikov": "8-22-0",
+        "toxicity_aware": "2-28-0"
+      },
+      "rank": 4
+    },
+    {
+      "strategy": "naive_mid",
+      "agent_id": "mm_naive_mid",
+      "points": 0,
+      "matches": 30,
+      "wins": 0,
+      "podiums": 0,
+      "total_pnl": -3662.6499999999824,
+      "mean_pnl": -122.08833333333274,
+      "std_pnl": 86.84941008210299,
+      "mean_sharpe": -3.882668673897972,
+      "mean_max_drawdown": 135.0864999999999,
+      "mean_volume": 1896.2333333333333,
+      "kill_switch_count": 5,
+      "h2h_record": {
+        "fixed_spread": "2-28-0",
+        "inventory_skew": "0-30-0",
+        "avellaneda_stoikov": "0-30-0",
+        "toxicity_aware": "0-30-0"
+      },
+      "rank": 5
+    }
+  ],
+  "h2h_matrix": {
+    "naive_mid": {
+      "fixed_spread": {
+        "wins": 2,
+        "losses": 28,
+        "ties": 0,
+        "record": "2-28-0"
+      },
+      "inventory_skew": {
+        "wins": 0,
+        "losses": 30,
+        "ties": 0,
+        "record": "0-30-0"
+      },
+      "avellaneda_stoikov": {
+        "wins": 0,
+        "losses": 30,
+        "ties": 0,
+        "record": "0-30-0"
+      },
+      "toxicity_aware": {
+        "wins": 0,
+        "losses": 30,
+        "ties": 0,
+        "record": "0-30-0"
+      }
+    },
+    "fixed_spread": {
+      "naive_mid": {
+        "wins": 28,
+        "losses": 2,
+        "ties": 0,
+        "record": "28-2-0"
+      },
+      "inventory_skew": {
+        "wins": 14,
+        "losses": 16,
+        "ties": 0,
+        "record": "14-16-0"
+      },
+      "avellaneda_stoikov": {
+        "wins": 10,
+        "losses": 20,
+        "ties": 0,
+        "record": "10-20-0"
+      },
+      "toxicity_aware": {
+        "wins": 8,
+        "losses": 22,
+        "ties": 0,
+        "record": "8-22-0"
+      }
+    },
+    "inventory_skew": {
+      "naive_mid": {
+        "wins": 30,
+        "losses": 0,
+        "ties": 0,
+        "record": "30-0-0"
+      },
+      "fixed_spread": {
+        "wins": 16,
+        "losses": 14,
+        "ties": 0,
+        "record": "16-14-0"
+      },
+      "avellaneda_stoikov": {
+        "wins": 8,
+        "losses": 22,
+        "ties": 0,
+        "record": "8-22-0"
+      },
+      "toxicity_aware": {
+        "wins": 2,
+        "losses": 28,
+        "ties": 0,
+        "record": "2-28-0"
+      }
+    },
+    "avellaneda_stoikov": {
+      "naive_mid": {
+        "wins": 30,
+        "losses": 0,
+        "ties": 0,
+        "record": "30-0-0"
+      },
+      "fixed_spread": {
+        "wins": 20,
+        "losses": 10,
+        "ties": 0,
+        "record": "20-10-0"
+      },
+      "inventory_skew": {
+        "wins": 22,
+        "losses": 8,
+        "ties": 0,
+        "record": "22-8-0"
+      },
+      "toxicity_aware": {
+        "wins": 3,
+        "losses": 27,
+        "ties": 0,
+        "record": "3-27-0"
+      }
+    },
+    "toxicity_aware": {
+      "naive_mid": {
+        "wins": 30,
+        "losses": 0,
+        "ties": 0,
+        "record": "30-0-0"
+      },
+      "fixed_spread": {
+        "wins": 22,
+        "losses": 8,
+        "ties": 0,
+        "record": "22-8-0"
+      },
+      "inventory_skew": {
+        "wins": 28,
+        "losses": 2,
+        "ties": 0,
+        "record": "28-2-0"
+      },
+      "avellaneda_stoikov": {
+        "wins": 27,
+        "losses": 3,
+        "ties": 0,
+        "record": "27-3-0"
+      }
+    }
+  },
+  "by_regime": {
+    "calm": [
+      {
+        "strategy": "toxicity_aware",
+        "points": 19,
+        "wins": 4,
+        "matches": 10,
+        "mean_pnl": -0.01449999999999676,
+        "mean_sharpe": 0.2314751553755987,
+        "rank": 1
+      },
+      {
+        "strategy": "fixed_spread",
+        "points": 17,
+        "wins": 5,
+        "matches": 10,
+        "mean_pnl": 0.2614999999999611,
+        "mean_sharpe": 0.40172283005359555,
+        "rank": 2
+      },
+      {
+        "strategy": "avellaneda_stoikov",
+        "points": 14,
+        "wins": 1,
+        "matches": 10,
+        "mean_pnl": -0.7579999999999103,
+        "mean_sharpe": -0.7158947107732795,
+        "rank": 3
+      },
+      {
+        "strategy": "inventory_skew",
+        "points": 10,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -1.0784999999999527,
+        "mean_sharpe": -0.9580317237166778,
+        "rank": 4
+      },
+      {
+        "strategy": "naive_mid",
+        "points": 0,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -22.174499999998442,
+        "mean_sharpe": -1.851715029807938,
+        "rank": 5
+      }
+    ],
+    "volatile": [
+      {
+        "strategy": "toxicity_aware",
+        "points": 28,
+        "wins": 8,
+        "matches": 10,
+        "mean_pnl": -4.017499999999972,
+        "mean_sharpe": -0.8188245502332423,
+        "rank": 1
+      },
+      {
+        "strategy": "avellaneda_stoikov",
+        "points": 15,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -27.25899999999958,
+        "mean_sharpe": -4.16814115862587,
+        "rank": 2
+      },
+      {
+        "strategy": "fixed_spread",
+        "points": 10,
+        "wins": 2,
+        "matches": 10,
+        "mean_pnl": -53.08599999999835,
+        "mean_sharpe": -1.8497322850774336,
+        "rank": 3
+      },
+      {
+        "strategy": "inventory_skew",
+        "points": 7,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -33.42949999999958,
+        "mean_sharpe": -4.896624428757037,
+        "rank": 4
+      },
+      {
+        "strategy": "naive_mid",
+        "points": 0,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -185.29200000000023,
+        "mean_sharpe": -5.178312036786246,
+        "rank": 5
+      }
+    ],
+    "toxic_heavy": [
+      {
+        "strategy": "toxicity_aware",
+        "points": 30,
+        "wins": 10,
+        "matches": 10,
+        "mean_pnl": -1.8734999999999444,
+        "mean_sharpe": -0.9739580467132795,
+        "rank": 1
+      },
+      {
+        "strategy": "avellaneda_stoikov",
+        "points": 16,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -36.51449999999979,
+        "mean_sharpe": -4.961151046934169,
+        "rank": 2
+      },
+      {
+        "strategy": "inventory_skew",
+        "points": 9,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -43.046000000000255,
+        "mean_sharpe": -5.028503370309457,
+        "rank": 3
+      },
+      {
+        "strategy": "fixed_spread",
+        "points": 5,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -58.63250000000251,
+        "mean_sharpe": -2.049010436216746,
+        "rank": 4
+      },
+      {
+        "strategy": "naive_mid",
+        "points": 0,
+        "wins": 0,
+        "matches": 10,
+        "mean_pnl": -158.7984999999996,
+        "mean_sharpe": -4.617978955099732,
+        "rank": 5
+      }
+    ]
+  },
+  "matches": [
+    {
+      "regime": "calm",
+      "seed": 1000,
+      "total_events": 7525,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 4.264999999999873,
+          "sharpe_ratio": 1.328732451837755,
+          "total_volume": 61,
+          "fill_count": 19,
+          "max_drawdown": 6.0750000000000455,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": 0.39000000000021373,
+          "sharpe_ratio": 0.47885608849686845,
+          "total_volume": 70,
+          "fill_count": 28,
+          "max_drawdown": 1.3700000000000045,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 1,
+          "total_pnl": 0.14500000000001023,
+          "sharpe_ratio": 1.0939346808340065,
+          "total_volume": 1,
+          "fill_count": 1,
+          "max_drawdown": 0.23499999999999943,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -1.3849999999997635,
+          "sharpe_ratio": -1.2678074449452428,
+          "total_volume": 73,
+          "fill_count": 27,
+          "max_drawdown": 1.9399999999998272,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -21.784999999999854,
+          "sharpe_ratio": -1.6025935860680627,
+          "total_volume": 1071,
+          "fill_count": 310,
+          "max_drawdown": 24.51000000000022,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1001,
+      "total_events": 7197,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 0.4599999999999227,
+          "sharpe_ratio": 0.9850748286487725,
+          "total_volume": 24,
+          "fill_count": 9,
+          "max_drawdown": 0.4900000000000091,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": 0.09000000000003183,
+          "sharpe_ratio": 0.22528322470874865,
+          "total_volume": 31,
+          "fill_count": 11,
+          "max_drawdown": 0.6299999999999955,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 1,
+          "total_pnl": 0.03999999999999204,
+          "sharpe_ratio": 0.26470144589308847,
+          "total_volume": 2,
+          "fill_count": 1,
+          "max_drawdown": 0.21000000000000796,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 0,
+          "total_pnl": -0.49999999999982947,
+          "sharpe_ratio": -0.4789871739468324,
+          "total_volume": 36,
+          "fill_count": 16,
+          "max_drawdown": 1.625,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -3.039999999997235,
+          "sharpe_ratio": -0.4481902555041256,
+          "total_volume": 951,
+          "fill_count": 282,
+          "max_drawdown": 7.459999999997308,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1002,
+      "total_events": 8266,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -0.15999999999996817,
+          "sharpe_ratio": -0.671334270424964,
+          "total_volume": 4,
+          "fill_count": 2,
+          "max_drawdown": 0.6399999999999864,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": -0.6300000000002228,
+          "sharpe_ratio": -0.8438652757476283,
+          "total_volume": 50,
+          "fill_count": 20,
+          "max_drawdown": 1.6400000000001,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -0.7599999999998772,
+          "sharpe_ratio": -1.1793405647128592,
+          "total_volume": 45,
+          "fill_count": 18,
+          "max_drawdown": 1.884999999999934,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -1.1700000000009823,
+          "sharpe_ratio": -0.4023959077923239,
+          "total_volume": 46,
+          "fill_count": 19,
+          "max_drawdown": 5.789999999999964,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -10.260000000000673,
+          "sharpe_ratio": -0.9767964045179491,
+          "total_volume": 1266,
+          "fill_count": 351,
+          "max_drawdown": 20.804999999998472,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1003,
+      "total_events": 8521,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 2.3100000000004,
+          "sharpe_ratio": 3.151003881079132,
+          "total_volume": 48,
+          "fill_count": 18,
+          "max_drawdown": 0.5449999999999164,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 2,
+          "total_pnl": 0.3850000000000051,
+          "sharpe_ratio": 2.9876396378755663,
+          "total_volume": 1,
+          "fill_count": 1,
+          "max_drawdown": 0.0799999999999983,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -1.084999999999809,
+          "sharpe_ratio": -1.8705950558359439,
+          "total_volume": 77,
+          "fill_count": 27,
+          "max_drawdown": 1.5300000000000296,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -1.8250000000002728,
+          "sharpe_ratio": -1.7619377487315142,
+          "total_volume": 85,
+          "fill_count": 34,
+          "max_drawdown": 2.2950000000004707,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -54.69999999999527,
+          "sharpe_ratio": -3.6789619795801802,
+          "total_volume": 1220,
+          "fill_count": 335,
+          "max_drawdown": 56.614999999996144,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1004,
+      "total_events": 6621,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 0.5650000000000546,
+          "sharpe_ratio": 0.5283207617035751,
+          "total_volume": 25,
+          "fill_count": 12,
+          "max_drawdown": 1.334999999999809,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": 0.20000000000010232,
+          "sharpe_ratio": 0.6139823561494214,
+          "total_volume": 26,
+          "fill_count": 12,
+          "max_drawdown": 0.47500000000002274,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 1,
+          "total_pnl": 0.0,
+          "sharpe_ratio": 0.0,
+          "total_volume": 0,
+          "fill_count": 0,
+          "max_drawdown": 0.0,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -0.074999999999946,
+          "sharpe_ratio": -0.1256660311421523,
+          "total_volume": 35,
+          "fill_count": 16,
+          "max_drawdown": 1.1249999999998863,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -4.374999999997726,
+          "sharpe_ratio": -0.6230703315103471,
+          "total_volume": 887,
+          "fill_count": 246,
+          "max_drawdown": 15.105000000003201,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1005,
+      "total_events": 6501,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 3,
+          "total_pnl": 0.4199999999999875,
+          "sharpe_ratio": 1.437209718469358,
+          "total_volume": 14,
+          "fill_count": 7,
+          "max_drawdown": 0.37000000000000455,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": 0.2799999999999727,
+          "sharpe_ratio": 1.2655377230424423,
+          "total_volume": 10,
+          "fill_count": 7,
+          "max_drawdown": 0.1799999999999926,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 1,
+          "total_pnl": 0.03500000000002501,
+          "sharpe_ratio": 0.13719613131486774,
+          "total_volume": 9,
+          "fill_count": 4,
+          "max_drawdown": 0.28999999999999204,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 0,
+          "total_pnl": 0.0,
+          "sharpe_ratio": 0.0,
+          "total_volume": 0,
+          "fill_count": 0,
+          "max_drawdown": 0.0,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -6.119999999999891,
+          "sharpe_ratio": -0.7360418909729486,
+          "total_volume": 866,
+          "fill_count": 241,
+          "max_drawdown": 15.949999999997999,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1006,
+      "total_events": 6797,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": 0.0,
+          "sharpe_ratio": 0.0,
+          "total_volume": 0,
+          "fill_count": 0,
+          "max_drawdown": 0.0,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -0.5100000000001046,
+          "sharpe_ratio": -0.761955211155683,
+          "total_volume": 51,
+          "fill_count": 19,
+          "max_drawdown": 1.3700000000000045,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 1,
+          "total_pnl": -0.6200000000001182,
+          "sharpe_ratio": -0.4914442520417209,
+          "total_volume": 44,
+          "fill_count": 18,
+          "max_drawdown": 2.99000000000035,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -2.409999999999968,
+          "sharpe_ratio": -2.397848526087611,
+          "total_volume": 61,
+          "fill_count": 24,
+          "max_drawdown": 2.540000000000248,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -39.169999999996435,
+          "sharpe_ratio": -3.327337951976838,
+          "total_volume": 886,
+          "fill_count": 244,
+          "max_drawdown": 40.5699999999988,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1007,
+      "total_events": 8240,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 3.450000000000273,
+          "sharpe_ratio": 1.2674764979077142,
+          "total_volume": 55,
+          "fill_count": 18,
+          "max_drawdown": 4.874999999999886,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 2,
+          "total_pnl": 0.0,
+          "sharpe_ratio": 0.0,
+          "total_volume": 0,
+          "fill_count": 0,
+          "max_drawdown": 0.0,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -1.8999999999998636,
+          "sharpe_ratio": -2.2316270623156633,
+          "total_volume": 60,
+          "fill_count": 24,
+          "max_drawdown": 2.4349999999999454,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 0,
+          "total_pnl": -2.1800000000000637,
+          "sharpe_ratio": -2.5551777475079027,
+          "total_volume": 47,
+          "fill_count": 19,
+          "max_drawdown": 2.5900000000000887,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -38.39999999998781,
+          "sharpe_ratio": -3.152326988748881,
+          "total_volume": 1062,
+          "fill_count": 307,
+          "max_drawdown": 42.86999999998761,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1008,
+      "total_events": 8114,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -0.5550000000000068,
+          "sharpe_ratio": -1.3601899404217106,
+          "total_volume": 3,
+          "fill_count": 1,
+          "max_drawdown": 0.7949999999999591,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": -1.6299999999996544,
+          "sharpe_ratio": -0.9083732032015771,
+          "total_volume": 92,
+          "fill_count": 39,
+          "max_drawdown": 3.365000000000009,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -2.7149999999996908,
+          "sharpe_ratio": -1.2678396843966948,
+          "total_volume": 115,
+          "fill_count": 45,
+          "max_drawdown": 4.320000000000164,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -4.719999999999345,
+          "sharpe_ratio": -1.3038281356314108,
+          "total_volume": 88,
+          "fill_count": 30,
+          "max_drawdown": 5.539999999999054,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -30.80500000000029,
+          "sharpe_ratio": -2.374525916158915,
+          "total_volume": 1161,
+          "fill_count": 322,
+          "max_drawdown": 32.600000000000364,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "calm",
+      "seed": 1009,
+      "total_events": 6444,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": 0.0,
+          "sharpe_ratio": 0.0,
+          "total_volume": 0,
+          "fill_count": 0,
+          "max_drawdown": 0.0,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -0.8400000000000318,
+          "sharpe_ratio": -1.5750998332925266,
+          "total_volume": 24,
+          "fill_count": 9,
+          "max_drawdown": 1.170000000000016,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -1.2999999999998408,
+          "sharpe_ratio": -1.534012892746579,
+          "total_volume": 39,
+          "fill_count": 16,
+          "max_drawdown": 1.8949999999999818,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -1.9600000000004911,
+          "sharpe_ratio": -1.1829079564904064,
+          "total_volume": 48,
+          "fill_count": 19,
+          "max_drawdown": 3.2800000000002,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -13.09000000000924,
+          "sharpe_ratio": -1.5973049930411332,
+          "total_volume": 747,
+          "fill_count": 223,
+          "max_drawdown": 16.29000000000633,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1000,
+      "total_events": 14076,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -3.650000000000034,
+          "sharpe_ratio": -1.100160465911756,
+          "total_volume": 78,
+          "fill_count": 29,
+          "max_drawdown": 4.3700000000000045,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -35.85500000000026,
+          "sharpe_ratio": -4.595758609393761,
+          "total_volume": 639,
+          "fill_count": 189,
+          "max_drawdown": 39.130000000000564,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -39.71500000000117,
+          "sharpe_ratio": -5.140236630532696,
+          "total_volume": 691,
+          "fill_count": 204,
+          "max_drawdown": 43.20999999999992,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -124.75000000000546,
+          "sharpe_ratio": -3.5080833601814496,
+          "total_volume": 704,
+          "fill_count": 205,
+          "max_drawdown": 145.49000000001024,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -273.37999999998283,
+          "sharpe_ratio": -6.189656051988921,
+          "total_volume": 2254,
+          "fill_count": 567,
+          "max_drawdown": 292.47999999998046,
+          "kill_switch_triggered": true
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1001,
+      "total_events": 14633,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -3.81499999999987,
+          "sharpe_ratio": -1.2976391321884284,
+          "total_volume": 35,
+          "fill_count": 13,
+          "max_drawdown": 6.049999999999727,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -15.324999999999577,
+          "sharpe_ratio": -4.202625454089826,
+          "total_volume": 489,
+          "fill_count": 144,
+          "max_drawdown": 17.21499999999969,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 1,
+          "total_pnl": -19.279999999997017,
+          "sharpe_ratio": -0.35720166014208676,
+          "total_volume": 544,
+          "fill_count": 167,
+          "max_drawdown": 43.21499999999833,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -20.25999999999968,
+          "sharpe_ratio": -5.196969657979415,
+          "total_volume": 540,
+          "fill_count": 159,
+          "max_drawdown": 22.039999999999736,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -151.6400000000017,
+          "sharpe_ratio": -5.98302268069968,
+          "total_volume": 2642,
+          "fill_count": 665,
+          "max_drawdown": 158.0400000000027,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1002,
+      "total_events": 14390,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 3.559999999997558,
+          "sharpe_ratio": 0.3245094637190009,
+          "total_volume": 541,
+          "fill_count": 166,
+          "max_drawdown": 22.939999999999827,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 2,
+          "total_pnl": -5.8599999999999,
+          "sharpe_ratio": -1.2984136646800184,
+          "total_volume": 38,
+          "fill_count": 16,
+          "max_drawdown": 9.19999999999979,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -27.06999999999877,
+          "sharpe_ratio": -4.825193921115679,
+          "total_volume": 490,
+          "fill_count": 156,
+          "max_drawdown": 27.639999999998736,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -42.37999999999852,
+          "sharpe_ratio": -5.385807019573311,
+          "total_volume": 577,
+          "fill_count": 180,
+          "max_drawdown": 43.66499999999883,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -239.02000000000453,
+          "sharpe_ratio": -6.8287179429149685,
+          "total_volume": 2623,
+          "fill_count": 669,
+          "max_drawdown": 242.68000000000347,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1003,
+      "total_events": 14324,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 3,
+          "total_pnl": 5.219999999998663,
+          "sharpe_ratio": 0.4299015498759798,
+          "total_volume": 497,
+          "fill_count": 153,
+          "max_drawdown": 16.045000000000528,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 2,
+          "total_pnl": -1.0599999999999454,
+          "sharpe_ratio": -0.49894452441179943,
+          "total_volume": 36,
+          "fill_count": 18,
+          "max_drawdown": 2.659999999999968,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -38.850000000001415,
+          "sharpe_ratio": -3.4885619452417163,
+          "total_volume": 651,
+          "fill_count": 196,
+          "max_drawdown": 45.840000000001396,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 0,
+          "total_pnl": -44.61999999999921,
+          "sharpe_ratio": -4.077835946431517,
+          "total_volume": 507,
+          "fill_count": 147,
+          "max_drawdown": 49.044999999998936,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -158.4399999999996,
+          "sharpe_ratio": -2.358498121448799,
+          "total_volume": 2822,
+          "fill_count": 705,
+          "max_drawdown": 220.07999999999765,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1004,
+      "total_events": 13298,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -7.760000000000105,
+          "sharpe_ratio": -1.1978922332764574,
+          "total_volume": 44,
+          "fill_count": 16,
+          "max_drawdown": 16.944999999999823,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": -12.589999999999293,
+          "sharpe_ratio": -2.00950293987838,
+          "total_volume": 414,
+          "fill_count": 136,
+          "max_drawdown": 14.329999999999245,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -14.939999999998733,
+          "sharpe_ratio": -1.792610569294206,
+          "total_volume": 420,
+          "fill_count": 127,
+          "max_drawdown": 16.789999999999054,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -47.95999999999094,
+          "sharpe_ratio": -2.219352852958207,
+          "total_volume": 321,
+          "fill_count": 104,
+          "max_drawdown": 70.50499999999329,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -110.22000000000753,
+          "sharpe_ratio": -3.1828202567617527,
+          "total_volume": 2517,
+          "fill_count": 644,
+          "max_drawdown": 116.0050000000083,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1005,
+      "total_events": 13802,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": 0.6099999999999852,
+          "sharpe_ratio": 0.6510260747823449,
+          "total_volume": 10,
+          "fill_count": 5,
+          "max_drawdown": 1.8000000000000114,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 2,
+          "total_pnl": -7.82999999999862,
+          "sharpe_ratio": -1.0221164129535474,
+          "total_volume": 436,
+          "fill_count": 143,
+          "max_drawdown": 23.38000000000011,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -17.619999999999663,
+          "sharpe_ratio": -5.21373830028304,
+          "total_volume": 424,
+          "fill_count": 138,
+          "max_drawdown": 20.26499999999953,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -26.459999999998843,
+          "sharpe_ratio": -5.607010209779385,
+          "total_volume": 472,
+          "fill_count": 150,
+          "max_drawdown": 28.839999999998838,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -183.68999999998914,
+          "sharpe_ratio": -7.123390448272956,
+          "total_volume": 2584,
+          "fill_count": 662,
+          "max_drawdown": 188.79999999998745,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1006,
+      "total_events": 12369,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -15.8599999999999,
+          "sharpe_ratio": -2.9429584942275953,
+          "total_volume": 62,
+          "fill_count": 26,
+          "max_drawdown": 17.97499999999974,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -36.0499999999995,
+          "sharpe_ratio": -3.2878841395307714,
+          "total_volume": 819,
+          "fill_count": 238,
+          "max_drawdown": 38.08999999999992,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -38.10999999999996,
+          "sharpe_ratio": -5.828552827111275,
+          "total_volume": 879,
+          "fill_count": 259,
+          "max_drawdown": 39.43999999999983,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -89.10999999999876,
+          "sharpe_ratio": -1.9726477657732668,
+          "total_volume": 872,
+          "fill_count": 231,
+          "max_drawdown": 202.7699999999977,
+          "kill_switch_triggered": true
+        },
+        {
+          "place": 5,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -135.3199999999938,
+          "sharpe_ratio": -3.6710504127100827,
+          "total_volume": 692,
+          "fill_count": 204,
+          "max_drawdown": 163.33999999999537,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1007,
+      "total_events": 13594,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": 1.1100000000001273,
+          "sharpe_ratio": 0.6882133651879914,
+          "total_volume": 18,
+          "fill_count": 7,
+          "max_drawdown": 3.7799999999999727,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -33.23000000000087,
+          "sharpe_ratio": -6.161859118439369,
+          "total_volume": 656,
+          "fill_count": 187,
+          "max_drawdown": 36.33500000000072,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -47.43999999999977,
+          "sharpe_ratio": -6.797964031293568,
+          "total_volume": 775,
+          "fill_count": 235,
+          "max_drawdown": 49.30499999999961,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -113.71000000000095,
+          "sharpe_ratio": -3.9628273951926274,
+          "total_volume": 549,
+          "fill_count": 158,
+          "max_drawdown": 135.08500000000117,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -259.5099999999911,
+          "sharpe_ratio": -6.673217379554377,
+          "total_volume": 1530,
+          "fill_count": 416,
+          "max_drawdown": 281.50499999999283,
+          "kill_switch_triggered": true
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1008,
+      "total_events": 13390,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -5.889999999999986,
+          "sharpe_ratio": -2.489331334287075,
+          "total_volume": 29,
+          "fill_count": 14,
+          "max_drawdown": 7.39999999999992,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -40.25999999999891,
+          "sharpe_ratio": -5.070837553370039,
+          "total_volume": 558,
+          "fill_count": 166,
+          "max_drawdown": 41.23499999999899,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 1,
+          "total_pnl": -43.27999999999338,
+          "sharpe_ratio": -2.141641749072301,
+          "total_volume": 543,
+          "fill_count": 161,
+          "max_drawdown": 60.5949999999973,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -55.62999999999789,
+          "sharpe_ratio": -6.5118119177304745,
+          "total_volume": 589,
+          "fill_count": 174,
+          "max_drawdown": 56.07999999999794,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -266.4400000000187,
+          "sharpe_ratio": -6.982533269023767,
+          "total_volume": 2156,
+          "fill_count": 551,
+          "max_drawdown": 286.72000000001844,
+          "kill_switch_triggered": true
+        }
+      ]
+    },
+    {
+      "regime": "volatile",
+      "seed": 1009,
+      "total_events": 13993,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": 1.9999999999999147,
+          "sharpe_ratio": 1.2978549066803715,
+          "total_volume": 29,
+          "fill_count": 12,
+          "max_drawdown": 2.2500000000001705,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -7.620000000000346,
+          "sharpe_ratio": -2.4530679743104904,
+          "total_volume": 447,
+          "fill_count": 143,
+          "max_drawdown": 8.500000000000227,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -12.85999999999919,
+          "sharpe_ratio": -2.999827108450145,
+          "total_volume": 543,
+          "fill_count": 173,
+          "max_drawdown": 15.279999999999859,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -47.509999999999536,
+          "sharpe_ratio": -2.3694600211590164,
+          "total_volume": 441,
+          "fill_count": 135,
+          "max_drawdown": 67.91000000000167,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -121.47000000000844,
+          "sharpe_ratio": -4.488616451423967,
+          "total_volume": 2695,
+          "fill_count": 692,
+          "max_drawdown": 122.38000000001193,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1000,
+      "total_events": 14417,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -7.4849999999999,
+          "sharpe_ratio": -2.7022792696319207,
+          "total_volume": 35,
+          "fill_count": 17,
+          "max_drawdown": 9.664999999999935,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": -55.93499999999881,
+          "sharpe_ratio": -5.907915802335718,
+          "total_volume": 837,
+          "fill_count": 234,
+          "max_drawdown": 56.64999999999918,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -56.28499999999963,
+          "sharpe_ratio": -5.213389996087065,
+          "total_volume": 815,
+          "fill_count": 229,
+          "max_drawdown": 57.774999999999864,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -89.97500000000946,
+          "sharpe_ratio": -3.0052974875658216,
+          "total_volume": 721,
+          "fill_count": 196,
+          "max_drawdown": 105.87000000000876,
+          "kill_switch_triggered": true
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -197.45500000001084,
+          "sharpe_ratio": -5.198593465471757,
+          "total_volume": 2737,
+          "fill_count": 658,
+          "max_drawdown": 203.8250000000112,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1001,
+      "total_events": 13734,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -2.0599999999999454,
+          "sharpe_ratio": -1.7523990180378517,
+          "total_volume": 28,
+          "fill_count": 12,
+          "max_drawdown": 2.4949999999999477,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 2,
+          "total_pnl": -20.159999999996217,
+          "sharpe_ratio": -0.7863313855655668,
+          "total_volume": 490,
+          "fill_count": 132,
+          "max_drawdown": 53.05999999999608,
+          "kill_switch_triggered": true
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -31.889999999999645,
+          "sharpe_ratio": -3.804485893590386,
+          "total_volume": 740,
+          "fill_count": 198,
+          "max_drawdown": 33.70499999999879,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -42.909999999998945,
+          "sharpe_ratio": -4.667269655868333,
+          "total_volume": 778,
+          "fill_count": 216,
+          "max_drawdown": 44.05999999999881,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -114.399999999996,
+          "sharpe_ratio": -3.2644236010611025,
+          "total_volume": 2722,
+          "fill_count": 664,
+          "max_drawdown": 119.20000000000164,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1002,
+      "total_events": 13692,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -2.0599999999999454,
+          "sharpe_ratio": -0.7767772387418923,
+          "total_volume": 43,
+          "fill_count": 18,
+          "max_drawdown": 2.355000000000018,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -30.719999999998436,
+          "sharpe_ratio": -4.197381412288513,
+          "total_volume": 692,
+          "fill_count": 201,
+          "max_drawdown": 31.564999999998236,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 1,
+          "total_pnl": -42.07000000000335,
+          "sharpe_ratio": -0.7558319433189936,
+          "total_volume": 368,
+          "fill_count": 101,
+          "max_drawdown": 79.30000000000189,
+          "kill_switch_triggered": true
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -49.45999999999981,
+          "sharpe_ratio": -4.268097754527861,
+          "total_volume": 926,
+          "fill_count": 256,
+          "max_drawdown": 50.58000000000038,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -148.9200000000019,
+          "sharpe_ratio": -2.7228210171949314,
+          "total_volume": 2704,
+          "fill_count": 649,
+          "max_drawdown": 151.59000000000196,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1003,
+      "total_events": 12927,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -0.7100000000000932,
+          "sharpe_ratio": -0.39526884925466166,
+          "total_volume": 62,
+          "fill_count": 26,
+          "max_drawdown": 2.8450000000000273,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -31.69000000000017,
+          "sharpe_ratio": -3.9658455361421647,
+          "total_volume": 1314,
+          "fill_count": 348,
+          "max_drawdown": 33.409999999999854,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -41.06000000000273,
+          "sharpe_ratio": -2.671825981515954,
+          "total_volume": 1491,
+          "fill_count": 396,
+          "max_drawdown": 42.88000000000079,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -70.8799999999992,
+          "sharpe_ratio": -1.2173311418594892,
+          "total_volume": 372,
+          "fill_count": 93,
+          "max_drawdown": 119.35000000000036,
+          "kill_switch_triggered": true
+        },
+        {
+          "place": 5,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -91.81000000000859,
+          "sharpe_ratio": -1.567453397444005,
+          "total_volume": 1042,
+          "fill_count": 271,
+          "max_drawdown": 105.31000000000404,
+          "kill_switch_triggered": true
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1004,
+      "total_events": 14869,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -1.9499999999999318,
+          "sharpe_ratio": -0.7934841353246845,
+          "total_volume": 20,
+          "fill_count": 7,
+          "max_drawdown": 3.9750000000000796,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -26.080000000000837,
+          "sharpe_ratio": -5.377082904881467,
+          "total_volume": 634,
+          "fill_count": 179,
+          "max_drawdown": 26.590000000000828,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -35.06000000000154,
+          "sharpe_ratio": -5.871065600085422,
+          "total_volume": 581,
+          "fill_count": 168,
+          "max_drawdown": 35.41500000000178,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -68.05999999999767,
+          "sharpe_ratio": -2.57786594440315,
+          "total_volume": 633,
+          "fill_count": 176,
+          "max_drawdown": 71.12999999999965,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -200.02999999998428,
+          "sharpe_ratio": -5.807911914720751,
+          "total_volume": 2478,
+          "fill_count": 630,
+          "max_drawdown": 201.64499999998452,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1005,
+      "total_events": 14336,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -1.0149999999999864,
+          "sharpe_ratio": -1.4608838995208517,
+          "total_volume": 19,
+          "fill_count": 9,
+          "max_drawdown": 1.3050000000000637,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 2,
+          "total_pnl": -25.710000000001173,
+          "sharpe_ratio": -1.6933045574700414,
+          "total_volume": 682,
+          "fill_count": 182,
+          "max_drawdown": 36.725000000000364,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -42.07500000000027,
+          "sharpe_ratio": -5.847155744147602,
+          "total_volume": 587,
+          "fill_count": 161,
+          "max_drawdown": 42.52500000000009,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 0,
+          "total_pnl": -53.17000000000098,
+          "sharpe_ratio": -5.803471727262977,
+          "total_volume": 656,
+          "fill_count": 191,
+          "max_drawdown": 53.340000000001055,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -195.30999999999585,
+          "sharpe_ratio": -6.696976590270349,
+          "total_volume": 2626,
+          "fill_count": 641,
+          "max_drawdown": 195.50999999999567,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1006,
+      "total_events": 14494,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -1.5850000000000364,
+          "sharpe_ratio": -1.832237254572772,
+          "total_volume": 25,
+          "fill_count": 10,
+          "max_drawdown": 2.180000000000007,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -24.185000000000855,
+          "sharpe_ratio": -5.095567234353486,
+          "total_volume": 657,
+          "fill_count": 184,
+          "max_drawdown": 24.920000000000755,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -29.50499999999988,
+          "sharpe_ratio": -5.263734951463705,
+          "total_volume": 757,
+          "fill_count": 216,
+          "max_drawdown": 29.845000000000027,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -95.20000000000618,
+          "sharpe_ratio": -3.726340871217281,
+          "total_volume": 646,
+          "fill_count": 177,
+          "max_drawdown": 108.47000000000514,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -164.11000000001877,
+          "sharpe_ratio": -5.140908834716394,
+          "total_volume": 2514,
+          "fill_count": 631,
+          "max_drawdown": 164.93000000001848,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1007,
+      "total_events": 14190,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -3.7099999999996385,
+          "sharpe_ratio": -1.015703888745622,
+          "total_volume": 57,
+          "fill_count": 25,
+          "max_drawdown": 7.52499999999975,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -51.449999999999704,
+          "sharpe_ratio": -5.452491024340618,
+          "total_volume": 768,
+          "fill_count": 214,
+          "max_drawdown": 53.10999999999899,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -55.659999999999116,
+          "sharpe_ratio": -6.06024628772014,
+          "total_volume": 851,
+          "fill_count": 240,
+          "max_drawdown": 57.329999999998336,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -57.259999999997035,
+          "sharpe_ratio": -2.0439084627671247,
+          "total_volume": 607,
+          "fill_count": 162,
+          "max_drawdown": 76.39000000000016,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -204.9700000000139,
+          "sharpe_ratio": -5.5207483508335224,
+          "total_volume": 2703,
+          "fill_count": 672,
+          "max_drawdown": 212.26000000001295,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1008,
+      "total_events": 13842,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": 2.3199999999999363,
+          "sharpe_ratio": 1.6819426860777875,
+          "total_volume": 16,
+          "fill_count": 8,
+          "max_drawdown": 2.6000000000000227,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 2,
+          "total_pnl": -40.71999999999957,
+          "sharpe_ratio": -6.040150593769735,
+          "total_volume": 627,
+          "fill_count": 174,
+          "max_drawdown": 42.05999999999926,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 1,
+          "total_pnl": -42.909999999998945,
+          "sharpe_ratio": -5.902558440331305,
+          "total_volume": 637,
+          "fill_count": 189,
+          "max_drawdown": 44.54499999999871,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -63.210000000004584,
+          "sharpe_ratio": -2.961634514052721,
+          "total_volume": 619,
+          "fill_count": 164,
+          "max_drawdown": 68.50000000000108,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -179.63999999999942,
+          "sharpe_ratio": -5.9902934112285795,
+          "total_volume": 2420,
+          "fill_count": 605,
+          "max_drawdown": 182.6100000000008,
+          "kill_switch_triggered": false
+        }
+      ]
+    },
+    {
+      "regime": "toxic_heavy",
+      "seed": 1009,
+      "total_events": 14183,
+      "standings": [
+        {
+          "place": 1,
+          "strategy": "toxicity_aware",
+          "agent_id": "mm_toxicity_aware",
+          "points": 3,
+          "total_pnl": -0.4799999999999045,
+          "sharpe_ratio": -0.6924895993803268,
+          "total_volume": 28,
+          "fill_count": 12,
+          "max_drawdown": 0.7499999999999858,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 2,
+          "strategy": "inventory_skew",
+          "agent_id": "mm_inventory_skew",
+          "points": 2,
+          "total_pnl": -24.790000000001783,
+          "sharpe_ratio": -3.868847501983152,
+          "total_volume": 778,
+          "fill_count": 216,
+          "max_drawdown": 25.095000000001733,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 3,
+          "strategy": "avellaneda_stoikov",
+          "agent_id": "mm_avellaneda_stoikov",
+          "points": 1,
+          "total_pnl": -30.049999999998818,
+          "sharpe_ratio": -4.617960129740642,
+          "total_volume": 768,
+          "fill_count": 214,
+          "max_drawdown": 30.68499999999858,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 4,
+          "strategy": "fixed_spread",
+          "agent_id": "mm_fixed_spread",
+          "points": 0,
+          "total_pnl": -32.8700000000008,
+          "sharpe_ratio": -1.3721357983627525,
+          "total_volume": 725,
+          "fill_count": 200,
+          "max_drawdown": 42.78500000000054,
+          "kill_switch_triggered": false
+        },
+        {
+          "place": 5,
+          "strategy": "naive_mid",
+          "agent_id": "mm_naive_mid",
+          "points": 0,
+          "total_pnl": -112.26999999997565,
+          "sharpe_ratio": -4.6197812236404365,
+          "total_volume": 2799,
+          "fill_count": 685,
+          "max_drawdown": 117.43999999998141,
+          "kill_switch_triggered": false
+        }
+      ]
+    }
+  ]
+}

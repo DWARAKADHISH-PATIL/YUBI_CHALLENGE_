@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import math
 import mimetypes
 import posixpath
+import tempfile
 from collections.abc import Sequence
 from functools import partial
 from http import HTTPStatus
@@ -167,6 +170,76 @@ def create_ui_server(
     return ThreadingHTTPServer((host, port), handler_cls)
 
 
+def _compare_json_trees(
+    actual: Any,
+    expected: Any,
+    *,
+    path: str = "",
+    tol: float = 1e-9,
+    skip_keys: frozenset[str] = frozenset(
+        {
+            "last_updated",
+            "runtime_seconds",
+            "git_commit",
+            "latency_p50_us",
+            "latency_p95_us",
+            "latency_p99_us",
+        }
+    ),
+) -> list[str]:
+    """Recursively compare two JSON trees within tolerance, returning mismatch descriptions."""
+    mismatches: list[str] = []
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        exp_keys = set(expected.keys()) - skip_keys
+        act_keys = set(actual.keys()) - skip_keys
+        for missing in sorted(exp_keys - act_keys):
+            mismatches.append(f"{path}.{missing}: missing key in actual")
+        for extra in sorted(act_keys - exp_keys):
+            mismatches.append(f"{path}.{extra}: unexpected key in actual")
+        for key in sorted(exp_keys & act_keys):
+            child_path = f"{path}.{key}" if path else str(key)
+            mismatches.extend(
+                _compare_json_trees(
+                    actual[key],
+                    expected[key],
+                    path=child_path,
+                    tol=tol,
+                    skip_keys=skip_keys,
+                )
+            )
+        return mismatches
+
+    if isinstance(expected, list) and isinstance(actual, list):
+        if len(expected) != len(actual):
+            mismatches.append(f"{path}: list length {len(actual)} != {len(expected)}")
+            return mismatches
+        for idx, (a_item, e_item) in enumerate(zip(actual, expected, strict=True)):
+            mismatches.extend(
+                _compare_json_trees(
+                    a_item,
+                    e_item,
+                    path=f"{path}[{idx}]",
+                    tol=tol,
+                    skip_keys=skip_keys,
+                )
+            )
+        return mismatches
+
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        if actual is not expected:
+            mismatches.append(f"{path}: {actual!r} != {expected!r}")
+        return mismatches
+
+    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
+        if not math.isclose(float(actual), float(expected), rel_tol=0.0, abs_tol=tol):
+            mismatches.append(f"{path}: {actual} != {expected} (tol={tol})")
+        return mismatches
+
+    if actual != expected:
+        mismatches.append(f"{path}: {actual!r} != {expected!r}")
+    return mismatches
+
+
 def _print_benchmark_summary(summary: dict[str, Any], output_dir: Path) -> None:
     """Print concise benchmark summary and leaderboard to stdout."""
     mode = summary.get("mode_label", "quick" if summary.get("quick_mode") else "full")
@@ -241,6 +314,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cal_p.add_argument("--output-dir", type=Path, default=Path("outputs"))
     cal_p.add_argument("--config", type=Path, default=None)
+
+    ver_p = sub.add_parser(
+        "verify",
+        help="Run bench into a temp dir and verify deterministic parity against committed outputs",
+    )
+    ver_p.add_argument("--reference-dir", type=Path, default=Path("outputs"))
+    ver_p.add_argument("--config", type=Path, default=None)
+    ver_p.add_argument("--tol", type=float, default=1e-9)
 
     return parser
 
@@ -331,6 +412,43 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"-> {Path(args.output_dir) / 'calibration.json'}"
         )
         _ = cal
+        return 0
+
+    if args.command == "verify":
+        ref_dir = Path(args.reference_dir)
+        for fname in ("summary.json", "tournament.json"):
+            if not (ref_dir / fname).exists():
+                print(f"VERIFY FAIL: missing reference file {ref_dir / fname}")
+                return 1
+
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp_dir = Path(tmp_str)
+            cal_ref = ref_dir / "calibration.json"
+            if cal_ref.exists():
+                (tmp_dir / "calibration.json").write_text(
+                    cal_ref.read_text(encoding="utf-8"), encoding="utf-8"
+                )
+            run_benchmark(config_path=args.config, output_dir=tmp_dir, quick=False)
+
+            all_mismatches: list[str] = []
+            for fname in ("summary.json", "tournament.json"):
+                act_obj = json.loads((tmp_dir / fname).read_text(encoding="utf-8"))
+                exp_obj = json.loads((ref_dir / fname).read_text(encoding="utf-8"))
+                for msg in _compare_json_trees(
+                    act_obj, exp_obj, path=fname, tol=float(args.tol)
+                ):
+                    all_mismatches.append(msg)
+
+            if all_mismatches:
+                print(f"VERIFY FAIL: {len(all_mismatches)} mismatch(es) found:")
+                for msg in all_mismatches[:20]:
+                    print(f"  - {msg}")
+                return 1
+
+        print(
+            f"VERIFY PASS: summary.json and tournament.json match {ref_dir} "
+            f"within tol={args.tol:.1e}"
+        )
         return 0
 
     parser.print_help()
