@@ -808,11 +808,14 @@ def run_benchmark(
         confidence = float(splits.get("confidence_level", 0.95))
         workers = min(8, max(1, (os.cpu_count() or 1)))
 
+        threshold_grid = [
+            float(t)
+            for t in splits.get("calibration_threshold_grid", _DEFAULT_THRESHOLD_GRID)
+        ]
         sens_regimes: list[str]
         if quick:
             train_seeds = all_train_seeds[:6]
             test_seeds = all_test_seeds[:8]
-            threshold_grid = [0.32, 0.38, 0.42, 0.48, 0.55]
             sens_seeds = test_seeds[:5]
             sens_regimes = [r for r in ("calm", "toxic_heavy") if r in eval_regimes]
             tourney_seeds = [int(s) for s in base_config["tournament"]["seeds"][:5]]
@@ -821,10 +824,6 @@ def run_benchmark(
         else:
             train_seeds = all_train_seeds
             test_seeds = all_test_seeds
-            threshold_grid = [
-                float(t)
-                for t in splits.get("calibration_threshold_grid", _DEFAULT_THRESHOLD_GRID)
-            ]
             sens_seeds = test_seeds
             sens_regimes = list(cal_regimes)
             tourney_seeds = [int(s) for s in base_config["tournament"]["seeds"]]
@@ -840,21 +839,32 @@ def run_benchmark(
             s for s in ("avellaneda_stoikov", "toxicity_aware") if s in strategies
         ]
 
-        # 1. Calibrate toxicity_threshold strictly on train_seeds.
-        calibration_info = calibrate_toxicity_threshold(
-            config=base_config,
-            train_seeds=train_seeds,
-            regimes=cal_regimes,
-            candidate_thresholds=threshold_grid,
-            max_workers=workers,
-            output_dir=out_dir,
+        # 1. Read committed toxicity_threshold from assumptions.yaml; never recalibrate during run/bench.
+        best_threshold = float(
+            base_config["strategy_defaults"]["toxicity_aware"]["toxicity_threshold"]
         )
-        best_threshold = float(calibration_info["best_threshold"])
-
         calibrated_config = copy.deepcopy(base_config)
-        calibrated_config["strategy_defaults"]["toxicity_aware"]["toxicity_threshold"] = (
-            best_threshold
-        )
+        cal_file = out_dir / "calibration.json"
+        if cal_file.exists():
+            calibration_info: dict[str, Any] = json.loads(cal_file.read_text(encoding="utf-8"))
+        else:
+            calibration_info = {
+                "best_threshold": best_threshold,
+                "selection_criterion": "committed in assumptions.yaml",
+                "train_seeds": train_seeds,
+                "regimes": list(cal_regimes),
+                "candidate_thresholds": threshold_grid,
+                "sweep_results": [],
+                "train_calibration": {},
+                "split_info": {
+                    "train_seeds": train_seeds,
+                    "test_seeds": test_seeds,
+                    "n_train_seeds": len(train_seeds),
+                    "n_test_seeds": len(test_seeds),
+                    "disjoint": True,
+                    "regimes": list(cal_regimes),
+                },
+            }
 
         # 2. Evaluate all strategies on train_seeds for generalization diagnostics.
         train_tasks: list[tuple[Any, ...]] = [
@@ -866,7 +876,7 @@ def run_benchmark(
                 calibrated_config,
                 None,
                 markout_horizons_ms,
-                False,
+                strat == "toxicity_aware",
                 False,
                 False,
             )
@@ -876,6 +886,19 @@ def run_benchmark(
         ]
         train_outputs = _execute_tasks(train_tasks, max_workers=workers)
         train_episodes: list[EpisodeMetrics] = [item["metrics"] for item in train_outputs]
+        if not calibration_info.get("train_calibration"):
+            train_tox_results = [
+                item["cal_result"]
+                for item in train_outputs
+                if item.get("cal_result") is not None
+            ]
+            ref_h = 1000 if 1000 in markout_horizons_ms else max(markout_horizons_ms)
+            calibration_info["train_calibration"] = compute_toxicity_calibration(
+                train_tox_results,
+                agent_id="toxicity_aware",
+                horizon_ms=ref_h,
+                n_bins=10,
+            )
 
         # 3. Evaluate all strategies on held-out test_seeds across all 4 regimes.
         trace_seed_set = set(trace_seeds)
@@ -1014,6 +1037,8 @@ def run_benchmark(
             "last_updated": now_utc,
             "git_commit": _git_commit_hash(repo_root),
             "quick_mode": bool(quick),
+            "mode_label": "quick (fewer seeds, same threshold & grid)" if quick else "full",
+            "threshold_source": "assumptions.yaml",
             "config_hash": cfg_digest,
             "runtime_seconds": float(time.perf_counter() - t_start),
             "strategies": strategies,

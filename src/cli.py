@@ -169,10 +169,11 @@ def create_ui_server(
 
 def _print_benchmark_summary(summary: dict[str, Any], output_dir: Path) -> None:
     """Print concise benchmark summary and leaderboard to stdout."""
+    mode = summary.get("mode_label", "quick" if summary.get("quick_mode") else "full")
+    src = summary.get("threshold_source", "assumptions.yaml")
     print(
-        f"Benchmark complete in {summary['runtime_seconds']:.2f}s | "
-        f"calibrated_threshold={summary['calibrated_threshold']:.2f} | "
-        f"output_dir={output_dir}"
+        f"threshold={summary['calibrated_threshold']:.2f} source={src} "
+        f"mode={mode} | runtime={summary['runtime_seconds']:.2f}s | output_dir={output_dir}"
     )
     for row in summary.get("overall_leaderboard", []):
         print(

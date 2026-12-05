@@ -107,6 +107,25 @@ def test_calibration_writes_json_and_excludes_test_seeds(tmp_path: Path) -> None
         assert ts not in loaded["split_info"]["train_seeds"]
 
 
+def test_run_does_not_change_threshold(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify `run --quick` uses assumptions.yaml threshold and never modifies calibration.json."""
+    from src.cli import main as cli_main
+
+    cfg = load_config()
+    expected_th = float(cfg["strategy_defaults"]["toxicity_aware"]["toxicity_threshold"])
+
+    rc = cli_main(["run", "--quick", "--output-dir", str(tmp_path)])
+    assert rc == 0
+    out_lines = capsys.readouterr().out.strip().splitlines()
+    assert out_lines
+    assert f"threshold={expected_th:.2f} source=assumptions.yaml" in out_lines[0]
+    assert not (tmp_path / "calibration.json").exists()
+
+
+
 def test_quick_benchmark_end_to_end(tmp_path: Path) -> None:
     """Verify quick benchmark produces all required schema-valid output files."""
     summary = run_benchmark(output_dir=tmp_path, quick=True)
