@@ -19,7 +19,7 @@ assumptions.yaml ──▶ src/sim/ (LimitOrderBook + FairValueProcess + NoiseTr
 
 - **Strict Causality & No Lookahead**: `MarketDataEvent` exposes only observable top-5 book levels and trades at `timestamp_ms`. `FairValueProcess` is private to the simulator (`InformedTrader` queries `t + k` ms inside the engine; `MarketMaker` agents never observe fair value or future timestamps).
 - **Exact Tick Accounting**: All LOB prices use integer `price_ticks` and FIFO `deque` queues per level, preventing float drift in PnL reconciliation.
-- **Train/Test Discipline**: `ToxicityAwareAgent`'s VPIN+OFI threshold (`theta* = 0.25`) is calibrated strictly on `train_seeds` (`0..19`) and evaluated on disjoint `test_seeds` (`1000..1024`), alongside a `no_informed` control and four `assumptions.yaml` sensitivity sets.
+- **Train/Test Discipline**: `ToxicityAwareAgent`'s VPIN+OFI threshold (`toxicity_threshold: 0.25` in `assumptions.yaml`) is calibrated strictly on `train_seeds` (`0..19`) via `make calibrate` (writing `outputs/calibration.json` and updating `assumptions.yaml`) and read directly by `make run` / `make bench` on disjoint `test_seeds` (`1000..1024`), alongside a `no_informed` control and four `assumptions.yaml` sensitivity sets.
 
 ## One-Command Execution
 
@@ -28,10 +28,13 @@ assumptions.yaml ──▶ src/sim/ (LimitOrderBook + FairValueProcess + NoiseTr
 # Quick end-to-end run (< 15s) generating outputs/
 make run
 
-# Full held-out benchmark (25 test seeds x 4 regimes + 4 sensitivity sets + 30-match tournament, ~58s)
+# Full held-out benchmark (25 test seeds x 4 regimes + 4 sensitivity sets + 30-match tournament, ~49s)
 make bench
 
-# Automated unit, invariant, edge-case, and Hypothesis property tests (55 tests, ~28s)
+# Verify deterministic parity against committed outputs/*.json (tol 1e-9)
+make verify
+
+# Automated unit, invariant, edge-case, and Hypothesis property tests (63 tests)
 make test
 
 # Execute reproducible analysis notebook top-to-bottom -> outputs/analysis.html
@@ -48,7 +51,7 @@ On Windows without `make`, invoke via `.venv\Scripts\python.exe -m src.cli <run|
 docker build -t yubi-ps3 .
 docker run --rm -p 8000:8000 yubi-ps3
 ```
-The container runs `python -m src.cli run --output-dir outputs --quick` and serves the offline UI at `http://localhost:8000` within 3 minutes.
+The container runs `make run && make verify REF_DIR=/app/.reference && make ui` and serves the offline UI at `http://localhost:8000` within 3 minutes.
 
 ## Repository Layout
 
@@ -58,7 +61,7 @@ The container runs `python -m src.cli run --output-dir outputs --quick` and serv
 - `src/risk/` — Pre-trade & runtime `RiskManager` + `reconcile_pnl`.
 - `src/metrics/` — `EpisodeMetrics`, markouts, adverse-selection cost, bootstrap CIs, and toxicity calibration.
 - `src/tournament/` — Multi-agent shared-LOB tournament runner and benchmark pipeline.
-- `tests/` — 55 unit, invariant, edge-case, UI static, and Hypothesis property-based tests.
+- `tests/` — 63 unit, invariant, edge-case, UI static, and Hypothesis property-based tests.
 - `notebooks/analysis.ipynb` — Reproducible analysis notebook reading from `outputs/`.
 - `ui/` — Self-contained offline desk UI (`uPlot@1.6.31`, vendored IBM Plex fonts, zero CDNs).
 - `docs/ui/` — Headless Chrome screenshots at `1280px` and `390px` (light and dark themes).

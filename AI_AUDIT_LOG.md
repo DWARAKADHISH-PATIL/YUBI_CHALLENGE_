@@ -79,3 +79,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 16. Honest Calibration Quality Disclosure (`SUBMISSION.md`, `outputs/calibration.json`) (Found During Human Review)
 - **Flaw**: `SUBMISSION.md` highlighted `ToxicityAwareAgent` PnL generalization without disclosing that raw $\Phi_t$ has weak standalone probability calibration (`pearson_r=0.044`, `ece=0.297`, `brier_score=0.282` in `outputs/calibration.json`).
 - **Diagnosis & Fix**: Added an explicit disclosure in `SUBMISSION.md` Section 7 citing `outputs/calibration.json` (`pearson_r=0.044`, `ece=0.297`, `brier_score=0.282`) and clarifying that $\Phi_t$ serves as an ordinal defensive trigger rather than a calibrated jump probability.
+
+### 17. Single-Source-of-Truth Sync for `SUBMISSION.md` & `README.md` (Found During Human Review)
+- **Flaw**: `SUBMISSION.md` cited stale pre-fix numbers (`296.51s` runtime, `0.314`/`0.508` fill rates) and described `make run` as calibrating; `README.md` needed the `assumptions.yaml` threshold (`0.25`) and `make verify` / 63-test updates.
+- **Diagnosis & Fix**: Synced `SUBMISSION.md` Sections 2, 6, 7 and provenance keys against `outputs/{summary,sensitivity,tournament,calibration}.json` (`48.93s`, `0.309`/`0.511`, `26.67`/`29.00`), tightened `SUBMISSION.md` under 800 words, and updated `README.md`.
