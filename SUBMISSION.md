@@ -2,7 +2,7 @@ Submission Header: Problem 3, Adversarial Market-Making Agent
 Candidate Name: Dwarakadhish Patil
 Institution & Roll Identifier: VIT Vellore | 23BCE0201
 GitHub Repository Link: https://github.com/DWARAKADHISH-PATIL/YUBI_CHALLENGE_
-Target Commit Hash: ad6a82d8b552e3edee1df6636b2df26ac3759180
+Target Commit Hash: see annotated tag v1.0-freeze-r3 (full SHA in the tag message)
 
 ## 1. Problem Definition
 Market makers supply continuous two-sided liquidity, earning bid-ask spread while bearing inventory risk and adverse selection from informed flow. Against latency-advantaged snipers observing short-horizon fair-value moves, tight symmetric quoting suffers systematic post-fill markout losses. We build an event-driven, strictly causal quoting agent that captures spread in calm markets while bounding inventory, enforcing hard invariants, and defending against toxic flow.
@@ -14,7 +14,7 @@ We build an offline event-driven simulation and quoting stack configured in `ass
 3. Trade-off: `ToxicityAwareAgent` sacrifices fill rate (`0.309` vs. `0.511` for `naive_mid` in `toxic_heavy`) by widening spreads and shrinking sizes during VPIN+OFI spikes, trading volume for positive adverse-selection-adjusted PnL.
 
 ## 3. User Interface Design
-`make ui` serves an offline vanilla HTML/CSS/JS desk panel (`ui/`, `app.js` 39.7 KB, vendored `uPlot@1.6.31` and IBM Plex fonts, zero CDNs). Eight views cover held-out Overview tables (`docs/ui/overview-1280.png`, `overview-dark-1280.png`, `overview-390.png`), Run Inspector PnL/inventory/spread plots (`inspector-1280.png`), Order Book Replay (`replay-1280.png`), Markout CI bands (`markouts-1280.png`), Toxicity Calibration (`calibration-1280.png`), Sensitivity matrix, Tournament leaderboard (`tournament-1280.png`), and Assumptions provenance. Headless Chrome audits at `1280px`/`390px` passed with zero external requests and zero serious/critical `axe-core` findings.
+`make ui` serves an offline vanilla HTML/CSS/JS desk panel (`ui/`, `app.js` 39.7 KB, vendored `uPlot@1.6.31` and IBM Plex fonts, zero CDNs). Eight views cover held-out Overview tables (`docs/ui/overview-1280.png`, `overview-dark-1280.png`, `overview-390.png`), Run Inspector PnL/inventory/spread plots (`inspector-1280.png`), Order Book Replay (`replay-1280.png`), Markout CI bands (`markouts-1280.png`), Toxicity Calibration (`calibration-1280.png`), Sensitivity matrix, Tournament leaderboard (`tournament-1280.png`), and Assumptions provenance. Chrome audits (`1280px`/`390px`) passed with zero external requests and zero serious/critical `axe-core` findings.
 
 ## 4. System Architecture & Technical Approach
 `LimitOrderBook` maintains integer `price_ticks` and FIFO `deque` queues per level (`O(1)` best-quote lookup, cancel-newest self-trade prevention). Latent fair value follows a private OU jump-diffusion (`FairValueProcess`); `NoiseTrader` anchors around causal fair value plus book mid while `InformedTrader` snipes stale BBO `2000ms` ahead. `AvellanedaStoikovAgent` computes reservation price $r = s - q\gamma\sigma^2\tau$ and spread $\delta = \gamma\sigma^2\tau + \frac{2}{\gamma}\ln(1+\gamma/\kappa)$ using causal EWMA $\hat{\sigma}$ and bounded skew. `ToxicityAwareAgent` tracks VPIN (`30`-share buckets, `12`-bucket window) and EWMA top-of-book OFI under a fast-attack/slow-decay envelope $\Phi_t \in [0,1]$; above train-calibrated $\theta^*=0.25$, it widens spreads up to $3\times$, scales size down to $0.2\times$, and adds directional asymmetry.
