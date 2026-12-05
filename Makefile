@@ -3,13 +3,16 @@ OUTPUT_DIR ?= outputs
 HOST ?= 0.0.0.0
 PORT ?= 8000
 
-.PHONY: run test bench notebook ui lint clean
+.PHONY: run test bench calibrate notebook ui lint clean
 
 run:
 	$(PYTHON) -m src.cli run --output-dir $(OUTPUT_DIR) --quick
 
 bench:
 	$(PYTHON) -m src.cli bench --output-dir $(OUTPUT_DIR)
+
+calibrate:
+	$(PYTHON) -m src.cli calibrate --output-dir $(OUTPUT_DIR)
 
 tournament:
 	$(PYTHON) -m src.cli tournament --output-dir $(OUTPUT_DIR)

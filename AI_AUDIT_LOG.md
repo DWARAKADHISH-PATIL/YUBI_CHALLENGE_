@@ -59,3 +59,7 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 11. Runtime vs. Dev Dependency Split & Pin Verification (Found During Human Review)
 - **Flaw**: `requirements.txt` bundled all 71 dev, test, and notebook packages (`ruff`, `mypy`, `pytest`, `hypothesis`, `jupyter`/`nbconvert`, `debugpy`) into the production Docker image, and `data/` lacked `.gitkeep`.
 - **Diagnosis & Fix**: Verified all 71 exact `==` pins resolve via `pip install --dry-run` in a clean Python 3.14 virtualenv, split `requirements.txt` (runtime: `numpy==2.5.5`, `pyyaml==6.0.4`) from `requirements-dev.txt` (all dev/test/notebook exact pins), updated `Makefile` `test` target to install `requirements-dev.txt`, added `data/.gitkeep`, and documented in `CHANGELOG.md`.
+
+### 12. Explicit Toxicity Threshold Calibration Provenance (Found During Human Review)
+- **Flaw**: `calibrate_toxicity_threshold` returned calibration diagnostics in memory without persisting `outputs/calibration.json`, and lacked an explicit `make calibrate` target linking `outputs/calibration.json` to `assumptions.yaml`.
+- **Diagnosis & Fix**: Updated `calibrate_toxicity_threshold` to persist `outputs/calibration.json` (including `best_threshold`, `train_seeds`, and `candidate_thresholds`), added `apply_calibration_to_assumptions`, added `python -m src.cli calibrate` and `make calibrate`, and added `test_calibration_writes_json_and_excludes_test_seeds` asserting no test seed (`1000..1024`) appears in calibration seeds.

@@ -15,7 +15,11 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from src.sim.config import load_config
-from src.tournament.benchmark import run_benchmark
+from src.tournament.benchmark import (
+    apply_calibration_to_assumptions,
+    calibrate_toxicity_threshold,
+    run_benchmark,
+)
 from src.tournament.runner import run_tournament
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -230,6 +234,13 @@ def build_parser() -> argparse.ArgumentParser:
     ui_p.add_argument("--port", type=int, default=8000)
     ui_p.add_argument("--output-dir", type=Path, default=Path("outputs"))
 
+    cal_p = sub.add_parser(
+        "calibrate",
+        help="Calibrate toxicity_threshold on train_seeds, write calibration.json, update assumptions.yaml",
+    )
+    cal_p.add_argument("--output-dir", type=Path, default=Path("outputs"))
+    cal_p.add_argument("--config", type=Path, default=None)
+
     return parser
 
 
@@ -295,6 +306,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("\nShutting down UI server.")
         finally:
             server.server_close()
+        return 0
+
+    if args.command == "calibrate":
+        cfg = load_config(args.config)
+        splits = cfg["splits_and_evaluation"]
+        train_seeds = [int(s) for s in splits["train_seeds"]]
+        cal_regimes = [
+            r for r in ("calm", "volatile", "toxic_heavy") if r in cfg["price_and_flow_regimes"]
+        ]
+        cal = calibrate_toxicity_threshold(
+            config=cfg,
+            train_seeds=train_seeds,
+            regimes=cal_regimes,
+            output_dir=args.output_dir,
+        )
+        updated_th = apply_calibration_to_assumptions(
+            Path(args.output_dir) / "calibration.json",
+            args.config,
+        )
+        print(
+            f"Calibrated toxicity_threshold={updated_th:.2f} on {len(train_seeds)} train_seeds "
+            f"-> {Path(args.output_dir) / 'calibration.json'}"
+        )
+        _ = cal
         return 0
 
     parser.print_help()
