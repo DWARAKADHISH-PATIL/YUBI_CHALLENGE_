@@ -493,7 +493,8 @@ def compute_toxicity_calibration(
             "empirical_rate": [0.0] * n_bins,
             "count": [0] * n_bins,
             "horizon_ms": int(horizon_ms),
-            "threshold": float(move_threshold) if move_threshold is not None else 0.0,
+            # Diagnostic 75th-percentile move cutoff for reliability binning (not strategy threshold).
+            "diagnostic_bin_threshold": float(move_threshold) if move_threshold is not None else 0.0,
             "n_samples": 0,
             "brier_score": 0.0,
             "ece": 0.0,
@@ -553,7 +554,8 @@ def compute_toxicity_calibration(
         "empirical_rate": empirical_rate,
         "count": counts,
         "horizon_ms": int(horizon_ms),
-        "threshold": float(threshold),
+        # Diagnostic 75th-percentile move cutoff for reliability binning (not strategy threshold).
+        "diagnostic_bin_threshold": float(threshold),
         "n_samples": n_samples,
         "brier_score": brier_score,
         "ece": float(ece),

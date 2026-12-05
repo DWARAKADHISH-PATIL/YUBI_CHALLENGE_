@@ -35,10 +35,10 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
   3. `axe-core` flagged WCAG AA color-contrast failure (`4.34:1 < 4.5:1`) on `#15803d` green text over `#efefe9` highlighted rows, plus missing `tabindex="0"` on `.table-wrap` scrollable containers and a missing `<link rel="icon">` causing a 404 console error.
 - **Diagnosis & Fix**: Added `scales: { x: { time: false } }` with `0s..60s` tick labels, aligned JSON schema lookups against `outputs/*.json`, darkened light-mode `--pos` to `#116932` (`>5.5:1`), added `tabindex="0"` to `.table-wrap`, and verified zero serious/critical `axe-core` findings across 1280px/390px and light/dark themes.
 
-### 6. Multi-Level Sweep TRADE Event Undercounting (Found During Human Review)
-- **Flaw**: `SimulationEngine._maybe_emit_market_update` and `_broadcast_market_data` used `fills[-1]` to populate `last_trade_size` and `last_trade_price_ticks`, dropping earlier executions in multi-level sweeps, and `_execute_exogenous_actions` emitted once per batch instead of once per order.
+### 6. Multi-Level Sweep TRADE Event Undercounting (Found during human review)
+- **Flaw**: `LimitOrderBook.submit_order` returns interleaved `[maker, taker, maker, taker, ...]` fills, and `SimulationEngine._maybe_emit_market_update` and `_broadcast_market_data` used `fills[-1]` to populate `last_trade_size` and `last_trade_price_ticks`, dropping earlier executions in multi-level sweeps; `_execute_exogenous_actions` also emitted once per batch instead of once per order.
 - **Impact**: `ToxicityAwareAgent._update_vpin` undercounted traded volume on sweeps and could see mixed aggressor sides across batched exogenous actions.
-- **Diagnosis & Fix**: Added `fill_ledger` to `LimitOrderBook`, parameterized `matching_and_fees.trade_event_granularity: per_taker_fill` in `assumptions.yaml`, updated `_execute_exogenous_actions` to emit per incoming order, and updated `_maybe_emit_market_update` / `_broadcast_market_data` to emit one `TRADE` `MarketDataEvent` per taker fill (`is_maker == False`) in fill order while preserving single-delivery `on_fill` semantics. Added `test_trade_events_conserve_taker_volume`.
+- **Diagnosis & Fix**: Fixed in commit `ef87b30`: added `fill_ledger` to `LimitOrderBook`, parameterized `matching_and_fees.trade_event_granularity: per_taker_fill` in `assumptions.yaml`, updated `_execute_exogenous_actions` to emit per incoming order, and updated `_maybe_emit_market_update` / `_broadcast_market_data` to emit one `TRADE` `MarketDataEvent` per taker fill (`is_maker == False`) in fill order while preserving single-delivery `on_fill` semantics. Added `test_trade_events_conserve_taker_volume`.
 
 ### 7. Initial Mark Price Initialized from Latent Fair Value (Found During Human Review)
 - **Flaw**: `_EpisodeState.__init__` initialized `last_known_mid_price` via `fair_process.fair_value_at(0)`, reading latent fair value into an observable state variable.
@@ -63,3 +63,23 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
 ### 12. Explicit Toxicity Threshold Calibration Provenance (Found During Human Review)
 - **Flaw**: `calibrate_toxicity_threshold` returned calibration diagnostics in memory without persisting `outputs/calibration.json`, and lacked an explicit `make calibrate` target linking `outputs/calibration.json` to `assumptions.yaml`.
 - **Diagnosis & Fix**: Updated `calibrate_toxicity_threshold` to persist `outputs/calibration.json` (including `best_threshold`, `train_seeds`, and `candidate_thresholds`), added `apply_calibration_to_assumptions`, added `python -m src.cli calibrate` and `make calibrate`, and added `test_calibration_writes_json_and_excludes_test_seeds` asserting no test seed (`1000..1024`) appears in calibration seeds.
+
+### 13. `run --quick` Recalibration Drift & Diagnostic Threshold Naming (Found During Human Review)
+- **Flaw**: `run --quick` re-ran `calibrate_toxicity_threshold` on a reduced grid `[0.32..0.55]` without `0.25`, selecting `0.32` and overwriting `outputs/calibration.json`; additionally `compute_toxicity_calibration` named its 75th-percentile move cutoff `"threshold"`.
+- **Diagnosis & Fix**: Updated `run_benchmark` (`run` and `bench`) to read `toxicity_threshold` strictly from `assumptions.yaml` without recalibrating or writing `calibration.json` (only `src.cli calibrate` / `make calibrate` calibrates and updates `assumptions.yaml`), kept `--quick` on the same threshold and grid with fewer seeds, printed `threshold=0.25 source=assumptions.yaml` on the first output line, renamed `diagnostic_bin_threshold` in `analytics.py`, and added `test_run_does_not_change_threshold`.
+
+### 14. Container Output Parity & `make verify` Determinism Gate (Found During Human Review)
+- **Flaw**: `Dockerfile` CMD ran `run --quick` without verifying deterministic parity against committed benchmark results.
+- **Diagnosis & Fix**: Tracked `outputs/summary.json`, `outputs/tournament.json`, and `outputs/calibration.json` in git, added `src.cli verify` and `make verify` (running `bench` into a temp directory and comparing every deterministic key in `summary.json` and `tournament.json` within `1e-9`), and updated `Dockerfile` CMD to `make run && make verify REF_DIR=/app/.reference && make ui`.
+
+### 15. Review of `d7d88813` (`_execute_tasks` Process-Pool Threshold in `src/tournament/benchmark.py`)
+- **Change Reviewed**: Commit `d7d88813` raised the sequential threshold in `_execute_tasks` from `len(tasks) < 8` to `len(tasks) <= 45` to avoid `ProcessPoolExecutor` spawn overhead on small batches (e.g., 25-seed single-regime/strategy batches).
+- **Correctness & Determinism Proof**: Each episode worker `_run_episode_worker(task)` is purely functional and seeds its RNG solely from the task's deterministic `(seed, regime, strategy, config)`. Re-running `python -m src.cli bench` in a detached worktree with `len(tasks) < 8` vs. `len(tasks) <= 45` produced identical deterministic leaderboard and strategy metrics (`core_pnl=40.21, -2.65, -26.66, -28.04, -77.94`; `tox_pnl=29.00, -17.50, -56.31, -49.63, -126.83`), while cutting full-benchmark wall-clock runtime on Windows from `207.04s` to `48.93s`.
+
+### 16. Honest Calibration Quality Disclosure (`SUBMISSION.md`, `outputs/calibration.json`) (Found During Human Review)
+- **Flaw**: `SUBMISSION.md` highlighted `ToxicityAwareAgent` PnL generalization without disclosing that raw $\Phi_t$ has weak standalone probability calibration (`pearson_r=0.044`, `ece=0.297`, `brier_score=0.282` in `outputs/calibration.json`).
+- **Diagnosis & Fix**: Added an explicit disclosure in `SUBMISSION.md` Section 7 citing `outputs/calibration.json` (`pearson_r=0.044`, `ece=0.297`, `brier_score=0.282`) and clarifying that $\Phi_t$ serves as an ordinal defensive trigger rather than a calibrated jump probability.
+
+### 17. Single-Source-of-Truth Sync for `SUBMISSION.md` & `README.md` (Found During Human Review)
+- **Flaw**: `SUBMISSION.md` cited stale pre-fix numbers (`296.51s` runtime, `0.314`/`0.508` fill rates) and described `make run` as calibrating; `README.md` needed the `assumptions.yaml` threshold (`0.25`) and `make verify` / 63-test updates.
+- **Diagnosis & Fix**: Synced `SUBMISSION.md` Sections 2, 6, 7 and provenance keys against `outputs/{summary,sensitivity,tournament,calibration}.json` (`48.93s`, `0.309`/`0.511`, `26.67`/`29.00`), tightened `SUBMISSION.md` under 800 words, and updated `README.md`.
