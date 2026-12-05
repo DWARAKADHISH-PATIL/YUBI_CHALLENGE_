@@ -2,7 +2,7 @@ Submission Header: Problem 3, Adversarial Market-Making Agent
 Candidate Name: Dwarakadhish Patil
 Institution & Roll Identifier: VIT Vellore | 23BCE0201
 GitHub Repository Link: https://github.com/DWARAKADHISH-PATIL/YUBI_CHALLENGE_
-Target Commit Hash: d7d88813e7e75e7c755e1623ffd41389f93a7f7d
+Target Commit Hash: ad6a82d8b552e3edee1df6636b2df26ac3759180
 
 ## 1. Problem Definition
 Market makers supply continuous two-sided liquidity, earning bid-ask spread while bearing inventory risk and adverse selection from informed order flow. Against latency-advantaged snipers observing short-horizon fair-value moves, symmetric tight quoting suffers systematic post-fill losses (negative markouts). The objective is an event-driven, strictly causal quoting agent that captures spread in calm markets while bounding inventory, enforcing hard safety invariants, and defending against toxic flow.
