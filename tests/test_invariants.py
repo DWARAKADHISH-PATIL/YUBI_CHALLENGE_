@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+import inspect
 from typing import Any
 
 import numpy as np
 import pytest
 
+from src.agents.base import MarketMaker
 from src.agents.registry import create_agent, list_strategies
 from src.agents.toxicity_aware import ToxicityAwareAgent
 from src.risk.risk_manager import reconcile_pnl
@@ -49,7 +51,8 @@ def _assert_result_invariants(
                 assert abs(tr.inventory) <= kill_switch_inventory
             elif first_kill_ts is not None and tr.timestamp_ms < first_kill_ts:
                 assert abs(tr.inventory) <= kill_switch_inventory
-        _ = max_inventory  # Pre-trade cap enforced at submission; kill_switch_inventory bounds async latency fills
+        if not killed and result.regime in ("calm", "no_informed"):
+            assert all(abs(tr.inventory) <= max_inventory for tr in traces)
 
         # 3. Exact PnL and inventory reconciliation.
         inv, cash, mtm = reconcile_pnl(fills, final_mark)
@@ -222,3 +225,139 @@ def test_strict_no_lookahead_and_future_perturbation_invariance(
     ]
     # Sanity check: the future perturbation actually changed the post-cutoff fair value!
     assert res_base.fair_series[-1][1] != res_pert.fair_series[-1][1]
+
+
+def test_trade_events_conserve_taker_volume() -> None:
+    """Verify per-taker-fill TRADE events conserve volume and preserve aggressor sides."""
+    cfg = load_config()
+    inner = ToxicityAwareAgent("tox_rec", cfg)
+    recorded_trades: list[MarketDataEvent] = []
+    recorded_fill_ids: list[str] = []
+
+    class RecordingAgent(ToxicityAwareAgent):
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            if event.event_type == "TRADE":
+                recorded_trades.append(event)
+            return super().on_market_data(event)
+
+        def on_fill(self, event: FillEvent) -> list[OrderAction]:
+            recorded_fill_ids.append(event.fill.fill_id)
+            return super().on_fill(event)
+
+    _ = inner
+    agent = RecordingAgent("tox_rec", cfg)
+    res = SimulationEngine(cfg).run_episode([agent], seed=1000, regime="toxic_heavy")
+
+    ledger = res.extra["book_fill_ledger"]
+    taker_fills = [f for f in ledger if not f.is_maker]
+    assert len(taker_fills) > 0
+    assert len(recorded_trades) == len(taker_fills)
+    assert sum(ev.last_trade_size or 0 for ev in recorded_trades) == sum(
+        f.size for f in taker_fills
+    )
+    for ev, tf in zip(recorded_trades, taker_fills, strict=True):
+        assert ev.last_trade_side == tf.side
+        assert ev.last_trade_size == tf.size
+        assert ev.last_trade_price_ticks == tf.price_ticks
+
+    # Verify agent on_fill was called exactly once per fill for that agent.
+    assert recorded_fill_ids == [f.fill_id for f in res.fills_by_agent["tox_rec"]]
+
+
+def test_initial_mark_price_never_reads_fair_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prove no observable/init code path reads latent fair_value_at (only _analysis_fair_value)."""
+    cfg = load_config()
+    cfg["simulation_horizon"]["episode_duration_ms"] = 5
+    cfg["simulation_horizon"]["timer_interval_ms"] = 5
+    cfg["price_and_flow_regimes"]["no_informed"]["noise_arrival_rate_hz"] = 0.0
+    cfg["price_and_flow_regimes"]["no_informed"]["informed_arrival_rate_hz"] = 0.0
+
+    orig_fv = FairValueProcess.fair_value_at
+
+    def guarded_fv(self: FairValueProcess, t_ms: int) -> float:
+        caller = inspect.stack()[1].function
+        if caller != "_analysis_fair_value":
+            raise AssertionError(f"Non-analysis caller accessed fair_value_at: {caller}")
+        return orig_fv(self, t_ms)
+
+    monkeypatch.setattr(FairValueProcess, "fair_value_at", guarded_fv)
+
+    class NoOpAgent(MarketMaker):
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            return []
+
+    res = SimulationEngine(cfg).run_episode([NoOpAgent("noop", cfg)], seed=42, regime="no_informed")
+    assert res.total_events >= 1
+    assert res.fills_by_agent["noop"] == []
+
+
+def test_agent_decisions_invariant_to_future_fair_value_in_no_informed_regime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify agent decisions at <= t0_ms are invariant to fair-value perturbations from t0_ms+1."""
+    cfg = load_config()
+    seed = int(cfg["splits_and_evaluation"]["test_seeds"][0])
+    fv_step = int(cfg["simulation_horizon"]["fair_value_step_ms"])
+    # Align t0_ms on a grid boundary so fair_value_at(t <= t0_ms) never reads index >= cutoff_idx.
+    t0_ms = (20_000 // fv_step) * fv_step
+
+    class DecisionSpy(ToxicityAwareAgent):
+        def __init__(self, agent_id: str, config: dict[str, Any]) -> None:
+            super().__init__(agent_id, config)
+            self.decisions_le_t0: list[tuple[str, int, tuple[OrderAction, ...]]] = []
+
+        def reset(self, seed_val: int, config: dict[str, Any]) -> None:
+            super().reset(seed_val, config)
+            self.decisions_le_t0.clear()
+
+        def on_market_data(self, event: MarketDataEvent) -> list[OrderAction]:
+            actions = super().on_market_data(event)
+            if event.timestamp_ms <= t0_ms:
+                self.decisions_le_t0.append(("MD", event.timestamp_ms, tuple(actions)))
+            return actions
+
+        def on_fill(self, event: FillEvent) -> list[OrderAction]:
+            actions = super().on_fill(event)
+            if event.timestamp_ms <= t0_ms:
+                self.decisions_le_t0.append(("FILL", event.timestamp_ms, tuple(actions)))
+            return actions
+
+        def on_timer(self, event: TimerEvent) -> list[OrderAction]:
+            actions = super().on_timer(event)
+            if event.timestamp_ms <= t0_ms:
+                self.decisions_le_t0.append(("TIMER", event.timestamp_ms, tuple(actions)))
+            return actions
+
+    spy_base = DecisionSpy("spy_no_inf", cfg)
+    res_base = SimulationEngine(cfg).run_episode([spy_base], seed=seed, regime="no_informed")
+
+    orig_from_config = FairValueProcess.from_config
+
+    def perturbed_from_config(
+        config: dict[str, Any],
+        regime: str,
+        rng: np.random.Generator,
+        max_informed_horizon_ms: int | None = None,
+    ) -> FairValueProcess:
+        proc = orig_from_config(config, regime, rng, max_informed_horizon_ms)
+        # Perturb immediately from t0_ms + 1 onwards (next grid node beyond t0_ms).
+        cutoff_idx = (t0_ms // proc.step_ms) + 1
+        for idx in range(cutoff_idx, len(proc._grid)):
+            proc._grid[idx] += 50.0
+        return proc
+
+    monkeypatch.setattr(
+        FairValueProcess,
+        "from_config",
+        classmethod(lambda cls, *a, **kw: perturbed_from_config(*a, **kw)),
+    )
+
+    spy_pert = DecisionSpy("spy_no_inf", cfg)
+    res_pert = SimulationEngine(cfg).run_episode([spy_pert], seed=seed, regime="no_informed")
+
+    assert spy_base.decisions_le_t0
+    assert spy_base.decisions_le_t0 == spy_pert.decisions_le_t0
+    assert res_base.fair_series[-1][1] != res_pert.fair_series[-1][1]
+
+
+

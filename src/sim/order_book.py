@@ -41,6 +41,7 @@ class LimitOrderBook:
         self._agent_orders: dict[str, dict[str, Order]] = defaultdict(dict)
 
         self._fill_seq: int = 0
+        self.fill_ledger: list[Fill] = []
         self.stp_events: list[dict[str, Any]] = []
         self.last_trade_price_ticks: int | None = None
         self.last_trade_size: int | None = None
@@ -108,6 +109,8 @@ class LimitOrderBook:
             raise ValueError(f"Duplicate order_id in book: {order.order_id}")
 
         fills, stp_cancelled = self._match_order(order)
+        if fills:
+            self.fill_ledger.extend(fills)
 
         should_rest = (
             not stp_cancelled

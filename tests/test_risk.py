@@ -238,3 +238,27 @@ def test_reconcile_pnl_helper() -> None:
     expected_cash = -(100.00 * 10 + 0.25) + (100.05 * 4 - 0.10)
     assert cash == pytest.approx(expected_cash)
     assert mtm == pytest.approx(expected_cash + 6 * 100.10)
+
+
+def test_place_before_cancel_in_same_batch_accepted() -> None:
+    """Verify cancels run before placements in filter_actions regardless of input list order."""
+    cfg = _cfg_with_risk(allow_self_trade=False)
+    rm = RiskManager(cfg)
+
+    resting = {
+        "r_sell": Order("r_sell", "mm", "SELL", 10002, 5, "LIMIT", timestamp_ms=0, seq=1),
+    }
+    buy_above = PlaceOrder("BUY", 10005, 4)
+    cancel_sell = CancelOrder("r_sell")
+
+    approved, violations = rm.filter_actions(
+        "mm",
+        [buy_above, cancel_sell],
+        current_inventory=0,
+        mtm_pnl=0.0,
+        timestamp_ms=100,
+        resting_orders=resting,
+    )
+    assert violations == []
+    assert approved == [cancel_sell, buy_above]
+

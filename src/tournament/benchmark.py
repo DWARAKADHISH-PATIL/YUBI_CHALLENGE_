@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import copy
 import csv
+import json
 import logging
 import os
+import re
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -23,7 +25,7 @@ from src.metrics.analytics import (
     aggregate_strategy_metrics,
     compute_toxicity_calibration,
 )
-from src.sim.config import config_hash, load_config, load_raw_assumptions
+from src.sim.config import DEFAULT_ASSUMPTIONS_PATH, config_hash, load_config, load_raw_assumptions
 from src.sim.models import AgentTracePoint, ReplayFrame, SimulationResult
 from src.tournament.runner import compute_safe_episode_metrics, run_tournament, write_json
 
@@ -377,6 +379,7 @@ def calibrate_toxicity_threshold(
     regimes: list[str],
     candidate_thresholds: list[float] | None = None,
     max_workers: int | None = None,
+    output_dir: Path | str | None = None,
 ) -> dict[str, Any]:
     """Sweep toxicity_threshold strictly on train_seeds and return calibration diagnostics."""
     train_list = [int(s) for s in train_seeds]
@@ -524,9 +527,12 @@ def calibrate_toxicity_threshold(
             n_bins=10,
         )
 
-        return {
+        payload: dict[str, Any] = {
+            "last_updated": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "best_threshold": float(best_th),
             "selection_criterion": "0.6*z(mean_pnl) + 0.4*z(mean_sharpe) across train_seeds",
+            "train_seeds": train_list,
+            "regimes": list(regimes),
             "candidate_thresholds": candidates,
             "sweep_results": sweep_results,
             "train_calibration": train_calibration,
@@ -540,8 +546,33 @@ def calibrate_toxicity_threshold(
                 "regimes": list(regimes),
             },
         }
+        if output_dir is not None:
+            write_json(Path(output_dir) / "calibration.json", payload, indent=2)
+        return payload
     finally:
         logging.getLogger().setLevel(prev_level)
+
+
+def apply_calibration_to_assumptions(
+    calibration_path: Path | str,
+    assumptions_path: Path | str | None = None,
+) -> float:
+    """Update strategy_defaults.toxicity_aware.toxicity_threshold in assumptions.yaml."""
+    cal_data = json.loads(Path(calibration_path).read_text(encoding="utf-8"))
+    best_th = float(cal_data["best_threshold"])
+    target = Path(assumptions_path) if assumptions_path is not None else DEFAULT_ASSUMPTIONS_PATH
+    text = target.read_text(encoding="utf-8")
+    updated, count = re.subn(
+        r"(^\s*toxicity_threshold:\s*)([0-9]+(?:\.[0-9]+)?)",
+        rf"\g<1>{best_th:.2f}",
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if count != 1:
+        raise ValueError(f"Could not locate toxicity_threshold in {target}")
+    target.write_text(updated, encoding="utf-8")
+    return best_th
 
 
 def _compute_overall_leaderboard(
@@ -816,6 +847,7 @@ def run_benchmark(
             regimes=cal_regimes,
             candidate_thresholds=threshold_grid,
             max_workers=workers,
+            output_dir=out_dir,
         )
         best_threshold = float(calibration_info["best_threshold"])
 

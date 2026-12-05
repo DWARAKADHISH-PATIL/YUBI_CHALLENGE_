@@ -34,3 +34,32 @@ This log documents all LLM tools used during development of `yubi-challenge-ps3`
   2. Initial `ui/app.js` referenced `episodes`/`sensitivity_sets`/`n_test_seeds` instead of the actual `traces`/`replays`/`sets`/`test_seeds` schema keys emitted by `benchmark.py`.
   3. `axe-core` flagged WCAG AA color-contrast failure (`4.34:1 < 4.5:1`) on `#15803d` green text over `#efefe9` highlighted rows, plus missing `tabindex="0"` on `.table-wrap` scrollable containers and a missing `<link rel="icon">` causing a 404 console error.
 - **Diagnosis & Fix**: Added `scales: { x: { time: false } }` with `0s..60s` tick labels, aligned JSON schema lookups against `outputs/*.json`, darkened light-mode `--pos` to `#116932` (`>5.5:1`), added `tabindex="0"` to `.table-wrap`, and verified zero serious/critical `axe-core` findings across 1280px/390px and light/dark themes.
+
+### 6. Multi-Level Sweep TRADE Event Undercounting (Found During Human Review)
+- **Flaw**: `SimulationEngine._maybe_emit_market_update` and `_broadcast_market_data` used `fills[-1]` to populate `last_trade_size` and `last_trade_price_ticks`, dropping earlier executions in multi-level sweeps, and `_execute_exogenous_actions` emitted once per batch instead of once per order.
+- **Impact**: `ToxicityAwareAgent._update_vpin` undercounted traded volume on sweeps and could see mixed aggressor sides across batched exogenous actions.
+- **Diagnosis & Fix**: Added `fill_ledger` to `LimitOrderBook`, parameterized `matching_and_fees.trade_event_granularity: per_taker_fill` in `assumptions.yaml`, updated `_execute_exogenous_actions` to emit per incoming order, and updated `_maybe_emit_market_update` / `_broadcast_market_data` to emit one `TRADE` `MarketDataEvent` per taker fill (`is_maker == False`) in fill order while preserving single-delivery `on_fill` semantics. Added `test_trade_events_conserve_taker_volume`.
+
+### 7. Initial Mark Price Initialized from Latent Fair Value (Found During Human Review)
+- **Flaw**: `_EpisodeState.__init__` initialized `last_known_mid_price` via `fair_process.fair_value_at(0)`, reading latent fair value into an observable state variable.
+- **Diagnosis & Fix**: Initialized `last_known_mid_price` from the public opening price `init_price_ticks * tick_size`, isolated diagnostic fair-value reads behind `_analysis_fair_value(..., analysis=True)`, and added `test_initial_mark_price_never_reads_fair_value`.
+
+### 8. Lookahead Test Cutoff Coverage Gap (Found During Human Review)
+- **Flaw**: `test_strict_no_lookahead_perturbation` only perturbed fair value beyond `t0 + informed_horizon + step`, leaving `(t0, t0 + horizon]` untested for non-informed regimes.
+- **Diagnosis & Fix**: Kept the original test intact and added `test_agent_decisions_invariant_to_future_fair_value_in_no_informed_regime` perturbing `FairValueProcess._grid` from `t0_ms + 1` onwards in `no_informed` and verifying identical `on_market_data`, `on_fill`, and `on_timer` decisions `<= t0_ms`.
+
+### 9. Silent Drops on Halted / Killed Arrival in `_handle_agent_action` (Found During Human Review)
+- **Flaw**: `SimulationEngine._handle_agent_action` silently returned when a delayed `PlaceOrder` arrived while `state.halted` or `agent_id in state.killed_agents`.
+- **Diagnosis & Fix**: Added `RiskManager.record_arrival_rejection(...)` and recorded `RiskViolation` entries with `rule="MARKET_HALTED"` or `rule="KILL_SWITCH_ARRIVAL"` (`action_taken="REJECTED"`) before dropping the order. Added `test_halted_and_killed_arrival_drops_record_risk_violations`.
+
+### 10. Order-Sensitive Batch Cancel vs. Place Rejection (`src/risk/risk_manager.py`) (Found During Human Review)
+- **Flaw**: `RiskManager.filter_actions` evaluated `actions` in raw list order, rejecting a `PlaceOrder` listed before a `CancelOrder` in the same batch that would have removed the conflicting resting order.
+- **Diagnosis & Fix**: Partitioned `actions` into cancels (`CancelOrder`, `CancelAll`) followed by `PlaceOrder`s (preserving relative placement order) after the kill-switch check, and added `test_place_before_cancel_in_same_batch_accepted`.
+
+### 11. Runtime vs. Dev Dependency Split & Pin Verification (Found During Human Review)
+- **Flaw**: `requirements.txt` bundled all 71 dev, test, and notebook packages (`ruff`, `mypy`, `pytest`, `hypothesis`, `jupyter`/`nbconvert`, `debugpy`) into the production Docker image, and `data/` lacked `.gitkeep`.
+- **Diagnosis & Fix**: Verified all 71 exact `==` pins resolve via `pip install --dry-run` in a clean Python 3.14 virtualenv, split `requirements.txt` (runtime: `numpy==2.5.5`, `pyyaml==6.0.4`) from `requirements-dev.txt` (all dev/test/notebook exact pins), updated `Makefile` `test` target to install `requirements-dev.txt`, added `data/.gitkeep`, and documented in `CHANGELOG.md`.
+
+### 12. Explicit Toxicity Threshold Calibration Provenance (Found During Human Review)
+- **Flaw**: `calibrate_toxicity_threshold` returned calibration diagnostics in memory without persisting `outputs/calibration.json`, and lacked an explicit `make calibrate` target linking `outputs/calibration.json` to `assumptions.yaml`.
+- **Diagnosis & Fix**: Updated `calibrate_toxicity_threshold` to persist `outputs/calibration.json` (including `best_threshold`, `train_seeds`, and `candidate_thresholds`), added `apply_calibration_to_assumptions`, added `python -m src.cli calibrate` and `make calibrate`, and added `test_calibration_writes_json_and_excludes_test_seeds` asserting no test seed (`1000..1024`) appears in calibration seeds.

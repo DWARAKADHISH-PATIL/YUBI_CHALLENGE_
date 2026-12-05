@@ -82,6 +82,31 @@ def test_calibration_disjoint_split_enforcement() -> None:
         )
 
 
+def test_calibration_writes_json_and_excludes_test_seeds(tmp_path: Path) -> None:
+    """Verify calibration writes outputs/calibration.json and never includes test_seeds."""
+    cfg = load_config()
+    train_seeds = [int(s) for s in cfg["splits_and_evaluation"]["train_seeds"][:5]]
+    test_seeds = {int(s) for s in cfg["splits_and_evaluation"]["test_seeds"]}
+
+    cal = calibrate_toxicity_threshold(
+        cfg,
+        train_seeds=train_seeds,
+        regimes=["calm", "toxic_heavy"],
+        output_dir=tmp_path,
+        max_workers=1,
+    )
+    cal_file = tmp_path / "calibration.json"
+    assert cal_file.exists()
+    loaded = json.loads(cal_file.read_text(encoding="utf-8"))
+    assert loaded["best_threshold"] == cal["best_threshold"]
+    assert loaded["candidate_thresholds"] == cal["candidate_thresholds"]
+    assert set(loaded["train_seeds"]).isdisjoint(test_seeds)
+    assert set(loaded["split_info"]["train_seeds"]).isdisjoint(test_seeds)
+    for ts in range(1000, 1025):
+        assert ts not in loaded["train_seeds"]
+        assert ts not in loaded["split_info"]["train_seeds"]
+
+
 def test_quick_benchmark_end_to_end(tmp_path: Path) -> None:
     """Verify quick benchmark produces all required schema-valid output files."""
     summary = run_benchmark(output_dir=tmp_path, quick=True)
